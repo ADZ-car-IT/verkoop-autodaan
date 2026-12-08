@@ -92,7 +92,7 @@ ol.acts{margin:0;padding-left:22px}ol.acts li{margin:6px 0}
 .offg input{width:100%;min-height:40px;border:1px solid var(--line);border-radius:6px;padding:6px;text-align:right;background:var(--bg);color:var(--ink)}
 pre,.scroll{overflow-x:auto}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.grid2,.hero{grid-template-columns:minmax(0,1fr)}.live{position:static}}
+@media(max-width:760px){.grid2,.hero{grid-template-columns:minmax(0,1fr)}.live{position:static}#uit{display:none}}
 @media(max-width:400px){.top h1 span{display:none}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--mut);font-size:12px}.stack td:empty{display:none}.stack td:first-child{padding-inline-start:0;font-weight:700;font-size:15px}.stack td:first-child::before{display:none}.stack tr{grid-template-columns:1fr 1fr;column-gap:12px}.stack td:first-child{grid-column:1/-1}.stack td{padding-inline-start:0}.stack td::before{float:none;display:block;width:auto;margin:0}}
 @media(max-width:760px){
@@ -406,12 +406,13 @@ function renderBeheer(){$('#v-beheer').innerHTML=`<h2 style="font-size:28px;marg
   <input type="file" id="xf" accept=".xlsx" ${canWrite?'':'disabled'} aria-label="Excel-bestand kiezen"><p id="xmsg" class="small" role="status"></p>
   <p style="margin-top:20px"><b>Exporteren naar Excel</b><br><span class="small">Eén blad per maand met dezelfde kolommen A t/m Z als het verkoopmodel, plus de offertes.</span></p>
   <button class="btn l" id="xexp">Download .xlsx</button> <span id="emsg" class="small"></span>
-  <p class="small" style="margin-top:20px">${esc(YEARS[Y].bron)}</p></div></div>`;
+  <p class="small" style="margin-top:20px">${esc(YEARS[Y].bron)}</p>${db?`<p class="small" style="margin-top:14px">Ingelogd als ${esc(ME)} · <button type="button" class="btn l" id="uit2" style="min-height:36px;padding:4px 12px">Uitloggen</button></p>`:''}</div></div>`;
  $('#sf').onsubmit=async e=>{e.preventDefault();const f=e.target,vks=f.vk.value.split(',').map(s=>s.trim().toUpperCase()).filter(Boolean);const verd={};for(const v of vks)verd[v]=(pNL(f['vd_'+v]?.value)||0)/100;
   const n={normG:pNL(f.normG.value)??1080,normH:pNL(f.normH.value)??320,maxStad:pNL(f.maxStad.value)??90,verd,verkopers:vks.length?vks:['S','C','D']};
   const tot=sum(Object.values(verd));$('#smsg').textContent=Math.abs(tot-1)>.005?`Let op: verdeling is ${Math.round(tot*100)}%.`:'';await saveDoc('app/instellingen'+Y,n,'instellingen')};
  $('#xf').onchange=e=>{const f=e.target.files[0];if(f)importX(f)};
  $('#xexp').onclick=exportX;
+ const u2=$('#uit2');if(u2)u2.onclick=()=>$('#uit').click();
 }
 
 // ---- formulier ----
@@ -527,13 +528,13 @@ function showLogin(m,mode){const s=$('#status');s.hidden=false;s.classList.remov
   else{r=await sb.auth.updateUser({password:pw});if(r.error){say('Opslaan lukte niet ('+r.error.message+').');return}history.replaceState(null,'',REDIR);start()}}}
 const REDIR=location.origin+location.pathname;
 $('#uit').onclick=()=>ask('Uitloggen uit de verkoop-app?','Uitloggen',async()=>{await sb.auth.signOut();location.reload()});
-let t0=null,started=false;
+let t0=null,started=false,ME='';
 async function start(){try{
  if(!sb){note('De app kon niet laden. Controleer de internetverbinding en open de pagina opnieuw.',1);return}
  const{data:{session}}=await sb.auth.getSession();if(!session){showLogin();return}
  const ok=await sb.rpc('mag');if(ok.error)fail(ok.error);if(ok.data!==true){await sb.auth.signOut();showLogin('Het adres '+session.user.email+' heeft geen toegang. Vraag Daan om je toe te voegen.');return}
  if(started)return;started=true;
- note('Gegevens laden…');db=GDB;dl=DL;$('#uit').hidden=false;$('#uit').title=session.user.email;
+ note('Gegevens laden…');db=GDB;dl=DL;$('#uit').hidden=false;$('#uit').title=session.user.email;ME=session.user.email;
  t0=setTimeout(()=>{if(!loaded)note('De gegevens zijn nog niet bereikbaar. Controleer de verbinding.',1)},15000);
  subscribe();await pull();
  setInterval(()=>{if(!document.hidden)pull().catch(dataErr)},30000);
