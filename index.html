@@ -141,10 +141,11 @@ main{padding:14px 12px calc(84px + env(safe-area-inset-bottom))}
  #f .row.sv{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));background:var(--card);margin:0 -14px -14px;padding:10px 14px;border-top:1px solid var(--line);border-radius:0 0 14px 14px;z-index:3}
  #f .row.sv #fmsg{flex-basis:100%}
 }
+body.uit main>section,body.uit #nav,body.uit .top label{display:none!important}body.uit #status{max-width:520px;margin:8vh auto 0;font-size:17px}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t.tHead||t).rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
-<body>
+<body class="uit">
 <header>
  <div class="top"><h1>autoDaan <span>verkoop</span></h1>
   <label style="color:#C9D3E3;flex-direction:row;align-items:center;gap:8px"><span class="ml">Jaar</span> <select id="ysel" class="msel"></select></label>
@@ -514,7 +515,7 @@ const GDB={collection(name){const y=Number(name.slice(5));return{
   onSnapshot:cb=>listen(()=>{if(ST.docs){const d=ST.docs[k];cb({exists:!!d,data:()=>d?d.data:undefined})}}),
   async set(data){const r=await sb.from('docs').upsert({key:k,data,updated_at:new Date().toISOString()});if(r.error)fail(r.error);ST.docs[k]={data};soon()}}}};
 const DL={async save({filename,data}){const u=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}};
-function showLogin(m,mode){const s=$('#status');s.hidden=false;s.classList.remove('err');$('#uit').hidden=true;let mail='';try{mail=localStorage.getItem('vk_mail')||''}catch(e){}
+function showLogin(m,mode){document.body.classList.add('uit');const s=$('#status');s.hidden=false;s.classList.remove('err');$('#uit').hidden=true;let mail='';try{mail=localStorage.getItem('vk_mail')||''}catch(e){}
  mode=mode||'in';const T={in:['Inloggen','Log in met je autoDaan-mailadres en je wachtwoord.'],nieuw:['Account maken','Kies zelf een wachtwoord (minstens 8 tekens). Je krijgt een mail om je adres te bevestigen.'],vergeten:['Stuur herstelmail','Je krijgt een mail met een link om een nieuw wachtwoord te kiezen.'],herstel:['Wachtwoord opslaan','Kies een nieuw wachtwoord (minstens 8 tekens).']}[mode];
  s.innerHTML=`${m?'<b>'+esc(m)+'</b><br>':''}${T[1]}
  <form id="lf" class="fl" style="margin-top:10px">${mode!=='herstel'?`<label>E-mailadres<input name="e" type="email" autocomplete="username" required value="${esc(mail)}"></label>`:''}${mode!=='vergeten'?`<label>Wachtwoord<input name="p" type="password" minlength="${mode==='in'?1:8}" autocomplete="${mode==='in'?'current-password':'new-password'}" required></label>`:''}<label>&nbsp;<button class="btn o" type="submit">${T[0]}</button></label></form>
@@ -534,7 +535,7 @@ async function start(){try{
  const{data:{session}}=await sb.auth.getSession();if(!session){showLogin();return}
  const ok=await sb.rpc('mag');if(ok.error)fail(ok.error);if(ok.data!==true){await sb.auth.signOut();showLogin('Het adres '+session.user.email+' heeft geen toegang. Vraag Daan om je toe te voegen.');return}
  if(started)return;started=true;
- note('Gegevens laden…');db=GDB;dl=DL;$('#uit').hidden=false;$('#uit').title=session.user.email;ME=session.user.email;
+ document.body.classList.remove('uit');note('Gegevens laden…');db=GDB;dl=DL;$('#uit').hidden=false;$('#uit').title=session.user.email;ME=session.user.email;
  t0=setTimeout(()=>{if(!loaded)note('De gegevens zijn nog niet bereikbaar. Controleer de verbinding.',1)},15000);
  subscribe();await pull();
  setInterval(()=>{if(!document.hidden)pull().catch(dataErr)},30000);
