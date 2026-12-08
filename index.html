@@ -209,12 +209,13 @@ main{padding:14px 12px calc(84px + env(safe-area-inset-bottom))}
 </main>
 <div class="dlg" id="dlg"><div class="card"><p id="dlgt" style="margin-top:0"></p><div class="row"><button class="btn o" id="dlgy"></button><button class="btn l" id="dlgn">Annuleren</button></div></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <script>
 {
 const MN=['Januari','Februari','Maart','April','Mei','Juni','Juli','Augustus','September','Oktober','November','December'];
 // Begroting per jaar, exact uit het verkoopmodel van dat jaar
 const Z12=[0,0,0,0,0,0,0,0,0,0,0,0];
-// De begroting staat in SharePoint (lijst VerkoopApp, item "begroting") en komt pas na inloggen binnen.
+// De begroting staat in de database (docs, key "begroting") en komt pas na inloggen binnen.
 const ZB=()=>({pw:Z12,bw:Z12,h:Z12,prov:Z12,pech:Z12,premie:Z12,doel:Z12,amb:null});
 const YEARS={2026:{B:ZB(),V:null,bron:''},2027:{B:ZB(),V:null,bron:''}};
 const HERK=['Website','Marktplaats','AutoScout24','Bestaande klant','Doorverwijzing','Langskomen','Overig'];
@@ -488,77 +489,58 @@ function subscribe(){if(!db)return;UNS.forEach(u=>{try{typeof u==='function'&&u(
  applyYear()}
 fillSelects();loadForm(null);applyYear();route();
 
-// ---- Microsoft 365: inloggen + SharePoint-lijsten ----
-const AUTH={tenant:'29d77fb3-aaf7-4469-9502-0d5b65f7de18',client:'772436d8-fcca-4889-8dc7-a749669fe7ab',scope:'openid profile offline_access https://graph.microsoft.com/Sites.ReadWrite.All'};
-const SITE='boschautodaan-my.sharepoint.com:/personal/daan_autodaan_nl',L_AUTOS='b73048d6-eca5-44fd-af02-259f42e19ddf',L_DOCS='72153548-7c34-4096-998d-44cefcc32d8f';
-const REDIR=location.origin+location.pathname,AURL=`https://login.microsoftonline.com/${AUTH.tenant}/oauth2/v2.0/`,G='https://graph.microsoft.com/v1.0/';
-const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
-const rnd=n=>b64u(crypto.getRandomValues(new Uint8Array(n)));
-let TOK=null;try{TOK=JSON.parse(localStorage.getItem('vk_tok')||'null')}catch(e){}
-async function login(){const v=rnd(48),st=rnd(16);localStorage.setItem('vk_pkce',JSON.stringify({v,st,h:location.hash}));
- const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
- const p=new URLSearchParams({client_id:AUTH.client,response_type:'code',redirect_uri:REDIR,response_mode:'query',scope:AUTH.scope,state:st,code_challenge:ch,code_challenge_method:'S256',prompt:'select_account'});
- if(TOK?.id?.preferred_username)p.set('login_hint',TOK.id.preferred_username);location.assign(AURL+'authorize?'+p)}
-function logout(){localStorage.removeItem('vk_tok');TOK=null;location.assign(AURL+'logout?post_logout_redirect_uri='+encodeURIComponent(REDIR))}
-async function tokenReq(body){const r=await fetch(AURL+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:AUTH.client,scope:AUTH.scope,...body})});
- const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error_description||j.error),{code:j.error});
- let id=TOK?.id;if(j.id_token){try{id=JSON.parse(atob(j.id_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){}}
- TOK={at:j.access_token,rt:j.refresh_token||TOK?.rt,exp:Date.now()+(j.expires_in-120)*1000,id};localStorage.setItem('vk_tok',JSON.stringify(TOK));return TOK}
-async function handleRedirect(){const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return;
- let s=null;try{s=JSON.parse(localStorage.getItem('vk_pkce')||'null')}catch(e){}localStorage.removeItem('vk_pkce');
- history.replaceState(null,'',REDIR+(s?.h||''));
- if(q.has('error'))throw new Error(q.get('error_description')||q.get('error'));
- if(!s||s.st!==q.get('state'))throw new Error('Het inloggen is verlopen. Probeer het opnieuw.');
- await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,code_verifier:s.v})}
-let refreshing=null;
-async function token(){if(TOK?.at&&Date.now()<TOK.exp)return TOK.at;
- if(TOK?.rt){try{refreshing=refreshing||tokenReq({grant_type:'refresh_token',refresh_token:TOK.rt});await refreshing;return TOK.at}catch(e){}finally{refreshing=null}}
- throw Object.assign(new Error('Je bent uitgelogd.'),{code:'login'})}
-async function gf(path,opt={},again){const r=await fetch(path.startsWith('http')?path:G+path,{...opt,headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json',...(opt.headers||{})}});
- if(r.status===401&&!again){if(TOK)TOK.exp=0;return gf(path,opt,1)}
- if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw Object.assign(new Error(j.error?.message||String(r.status)),{code:r.status===403?'geen rechten':(j.error?.code||r.status)})}
- return r.status===204?null:r.json()}
-let SID=null;async function site(){if(!SID)SID=(await gf('sites/'+SITE)).id;return SID}
-async function items(list){let u=`sites/${await site()}/lists/${list}/items?$expand=fields&$top=999`,out=[];while(u){const j=await gf(u);out.push(...j.value);u=j['@odata.nextLink']}return out}
-const FM={kenteken:'Title',soort:'field_3',verkoper:'field_4',merk:'field_5',model:'field_6',inkoop:'field_7',margebtw:'field_8',verkoop:'field_9',aflever:'field_10',rijklaar:'field_11',garantie:'field_12',retour:'field_13',fin:'field_14',finprov:'field_15',verz:'field_16',verzprov:'field_17',pech:'field_18',pechprov:'field_19',verkoopdatum:'field_20',inkoopdatum:'field_21',inruil:'field_22',herkomst:'field_23'};
-const DATEF=['verkoopdatum','inkoopdatum'];
-function fromSP(f){const c={};for(const k in FM){let v=f[FM[k]];if(DATEF.includes(k))v=v?ymd(new Date(v)):'';else if(NUMF.includes(k))v=v==null||v===''?null:Number(v);else v=v??'';c[k]=v}c.maand=Number(f.field_2);c.jaar=Number(f.field_1);return c}
-function toSP(c,y){const f={field_1:y,field_2:Number(c.maand)};for(const k in FM){let v=c[k];if(DATEF.includes(k))v=v?v+'T12:00:00Z':null;else if(NUMF.includes(k))v=v==null||v===''||isNaN(v)?null:Number(v);else v=v==null?'':String(v);f[FM[k]]=v}return f}
+// ---- Database (Supabase) + inloggen met een code per mail ----
+const SB_URL='https://nbynwqwchfkjmoywjenn.supabase.co',SB_KEY='sb_publishable_ZRIgQTmulrRD5XDeC9nb4A_m3-a3DcS';
+const sb=window.supabase?window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'implicit',storageKey:'vk_auth'}}):null;
 const ST={autos:null,docs:null,ls:new Set(),sig:''};
-async function pull(){const [a,d]=await Promise.all([items(L_AUTOS),items(L_DOCS)]);
- const autos=a.map(x=>({id:String(x.id),...fromSP(x.fields)})),docs={};for(const x of d){try{docs[x.fields.Title]={id:String(x.id),data:JSON.parse(x.fields.Data||'{}')}}catch(e){}}
+const fail=e=>{throw Object.assign(new Error(e.message),{code:e.code||e.message})};
+async function rows(t,cols){let out=[],f=0;for(;;){const r=await sb.from(t).select(cols).range(f,f+999);if(r.error)fail(r.error);out.push(...r.data);if(r.data.length<1000)return out;f+=1000}}
+async function pull(){const [a,d]=await Promise.all([rows('autos','id,jaar,data'),rows('docs','key,data')]);
+ const autos=a.map(r=>({...r.data,id:r.id,jaar:r.jaar,maand:Number(r.data.maand)})),docs={};for(const r of d)docs[r.key]={data:r.data};
  const sig=JSON.stringify([autos,docs]);if(sig===ST.sig)return;ST.sig=sig;ST.autos=autos;ST.docs=docs;
- const bg=docs.begroting?.data;if(bg){for(const y in bg)if(YEARS[y])YEARS[y]=bg[y];B=YEARS[Y].B;applyYear()}ST.ls.forEach(f=>f())}
-let pt=null;const soon=()=>{clearTimeout(pt);pt=setTimeout(()=>pull().catch(dataErr),400)};
-function dataErr(e){if(e.code==='login')showLogin('Je sessie is verlopen.');else note('De gegevens konden niet worden bijgewerkt ('+(e.code||e.message)+').',1)}
+ const bg=docs.begroting?.data;if(bg){for(const y in bg)if(YEARS[y])YEARS[y]=bg[y];B=YEARS[Y].B;applyYear()}
+ ST.ls.forEach(f=>f())}
+let pt=null;const soon=()=>{clearTimeout(pt);pt=setTimeout(()=>pull().catch(dataErr),300)};
+function dataErr(e){if(/jwt|token|auth/i.test(String(e.code||e.message)))showLogin('Je bent uitgelogd. Log opnieuw in.');else note('De gegevens konden niet worden bijgewerkt ('+(e.code||e.message)+').',1)}
 const listen=f=>{ST.ls.add(f);f();return()=>ST.ls.delete(f)};
-const LP=()=>`sites/${SID}/lists/`;
+const clean=c=>{const{id,jaar,...x}=c;return x};
 const GDB={collection(name){const y=Number(name.slice(5));return{
-  onSnapshot:cb=>listen(()=>{if(ST.autos)cb({docs:ST.autos.filter(c=>c.jaar===y).map(c=>{const{jaar,...x}=c;return{id:c.id,data:()=>x}}),metadata:{fromCache:false}})}),
-  async add(c){await site();await gf(LP()+L_AUTOS+'/items',{method:'POST',body:JSON.stringify({fields:toSP(c,y)})});soon()},
-  doc:id=>({async set(c){await site();await gf(LP()+L_AUTOS+'/items/'+id+'/fields',{method:'PATCH',body:JSON.stringify(toSP(c,y))});soon()},
-   async delete(){await site();await gf(LP()+L_AUTOS+'/items/'+id,{method:'DELETE'});ST.autos=ST.autos.filter(c=>c.id!==id);ST.ls.forEach(f=>f());soon()}})}},
+  onSnapshot:cb=>listen(()=>{if(ST.autos)cb({docs:ST.autos.filter(c=>c.jaar===y).map(c=>({id:c.id,data:()=>clean(c)})),metadata:{fromCache:false}})}),
+  async add(c){const r=await sb.from('autos').insert({jaar:y,data:clean(c)});if(r.error)fail(r.error);soon()},
+  doc:id=>({async set(c){const r=await sb.from('autos').update({data:clean(c),updated_at:new Date().toISOString()}).eq('id',id);if(r.error)fail(r.error);soon()},
+   async delete(){const r=await sb.from('autos').delete().eq('id',id);if(r.error)fail(r.error);ST.autos=ST.autos.filter(c=>c.id!==id);ST.ls.forEach(f=>f());soon()}})}},
  doc(p){const k=p.split('/')[1];return{
   onSnapshot:cb=>listen(()=>{if(ST.docs){const d=ST.docs[k];cb({exists:!!d,data:()=>d?d.data:undefined})}}),
-  async set(data){await site();const d=ST.docs[k],body={Title:k,Data:JSON.stringify(data)};let id=d?.id;
-   if(id)await gf(LP()+L_DOCS+'/items/'+id+'/fields',{method:'PATCH',body:JSON.stringify(body)});
-   else id=String((await gf(LP()+L_DOCS+'/items',{method:'POST',body:JSON.stringify({fields:body})})).id);
-   ST.docs[k]={id,data};soon()}}}};
+  async set(data){const r=await sb.from('docs').upsert({key:k,data,updated_at:new Date().toISOString()});if(r.error)fail(r.error);ST.docs[k]={data};soon()}}}};
 const DL={async save({filename,data}){const u=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}};
-function showLogin(m){const s=$('#status');s.hidden=false;s.classList.remove('err');$('#uit').hidden=true;
- s.innerHTML=`${m?esc(m)+'<br>':''}Log in met je autoDaan Microsoft-account om de verkoop te zien en in te voeren.<br><button class="btn o" id="lin" type="button" style="margin-top:10px">Inloggen met Microsoft</button>`;$('#lin').onclick=()=>login()}
-$('#uit').onclick=()=>ask('Uitloggen uit de verkoop-app?','Uitloggen',async()=>logout());
-let t0=null;
-(async()=>{try{
- try{await handleRedirect()}catch(e){showLogin(e.message);return}
- if(!TOK){showLogin();return}
- try{await token()}catch(e){showLogin('Je sessie is verlopen.');return}
- note('Gegevens laden…');db=GDB;dl=DL;$('#uit').hidden=false;$('#uit').title=TOK.id?.preferred_username||'';
+function showLogin(m,mode){const s=$('#status');s.hidden=false;s.classList.remove('err');$('#uit').hidden=true;let mail='';try{mail=localStorage.getItem('vk_mail')||''}catch(e){}
+ mode=mode||'in';const T={in:['Inloggen','Log in met je autoDaan-mailadres en je wachtwoord.'],nieuw:['Account maken','Kies zelf een wachtwoord (minstens 8 tekens). Je krijgt een mail om je adres te bevestigen.'],vergeten:['Stuur herstelmail','Je krijgt een mail met een link om een nieuw wachtwoord te kiezen.'],herstel:['Wachtwoord opslaan','Kies een nieuw wachtwoord (minstens 8 tekens).']}[mode];
+ s.innerHTML=`${m?'<b>'+esc(m)+'</b><br>':''}${T[1]}
+ <form id="lf" class="fl" style="margin-top:10px">${mode!=='herstel'?`<label>E-mailadres<input name="e" type="email" autocomplete="username" required value="${esc(mail)}"></label>`:''}${mode!=='vergeten'?`<label>Wachtwoord<input name="p" type="password" minlength="${mode==='in'?1:8}" autocomplete="${mode==='in'?'current-password':'new-password'}" required></label>`:''}<label>&nbsp;<button class="btn o" type="submit">${T[0]}</button></label></form>
+ <p class="small" style="margin:8px 0 0">${mode==='in'?'<a href="#" data-lm="nieuw">Nog geen account? Account maken</a> · <a href="#" data-lm="vergeten">Wachtwoord vergeten</a>':mode!=='herstel'?'<a href="#" data-lm="in">Terug naar inloggen</a>':''}</p>
+ <p id="lm" class="small" role="status" style="margin:6px 0 0"></p>`;
+ s.querySelectorAll('[data-lm]').forEach(x=>x.onclick=e=>{e.preventDefault();showLogin('',x.dataset.lm)});
+ $('#lf').onsubmit=async e=>{e.preventDefault();const f=e.target,em=f.e?f.e.value.trim().toLowerCase():'',pw=f.p?f.p.value:'';if(em){try{localStorage.setItem('vk_mail',em)}catch(x){}}const say=t=>$('#lm').textContent=t;say('Even geduld…');let r;
+  if(mode==='in'){r=await sb.auth.signInWithPassword({email:em,password:pw});if(r.error){say(/confirm/i.test(r.error.message)?'Bevestig eerst je mailadres via de link in de mail.':'Inloggen lukte niet: mailadres of wachtwoord klopt niet.');return}start()}
+  else if(mode==='nieuw'){r=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:REDIR}});if(r.error){say('Account maken lukte niet ('+r.error.message+').');return}if(r.data.session){start();return}say('Gelukt. Open de mail die naar '+em+' is gestuurd en klik op de link. Daarna kun je hier inloggen.')}
+  else if(mode==='vergeten'){r=await sb.auth.resetPasswordForEmail(em,{redirectTo:REDIR});say(r.error?'Versturen lukte niet ('+r.error.message+').':'Mail verstuurd naar '+em+'. Klik op de link om een nieuw wachtwoord te kiezen.')}
+  else{r=await sb.auth.updateUser({password:pw});if(r.error){say('Opslaan lukte niet ('+r.error.message+').');return}history.replaceState(null,'',REDIR);start()}}}
+const REDIR=location.origin+location.pathname;
+$('#uit').onclick=()=>ask('Uitloggen uit de verkoop-app?','Uitloggen',async()=>{await sb.auth.signOut();location.reload()});
+let t0=null,started=false;
+async function start(){try{
+ if(!sb){note('De app kon niet laden. Controleer de internetverbinding en open de pagina opnieuw.',1);return}
+ const{data:{session}}=await sb.auth.getSession();if(!session){showLogin();return}
+ const ok=await sb.rpc('mag');if(ok.error)fail(ok.error);if(ok.data!==true){await sb.auth.signOut();showLogin('Het adres '+session.user.email+' heeft geen toegang. Vraag Daan om je toe te voegen.');return}
+ if(started)return;started=true;
+ note('Gegevens laden…');db=GDB;dl=DL;$('#uit').hidden=false;$('#uit').title=session.user.email;
  t0=setTimeout(()=>{if(!loaded)note('De gegevens zijn nog niet bereikbaar. Controleer de verbinding.',1)},15000);
  subscribe();await pull();
  setInterval(()=>{if(!document.hidden)pull().catch(dataErr)},30000);
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull().catch(dataErr)});
-}catch(e){if(e.code==='login')showLogin('Je sessie is verlopen.');else note('Er ging iets mis bij het laden ('+(e.code||e.message||e)+').',1)}})();
+}catch(e){dataErr(e)}}
+sb&&sb.auth.onAuthStateChange(ev=>{if(ev==='PASSWORD_RECOVERY')setTimeout(()=>showLogin('','herstel'),0)});
+if(/type=recovery/.test(location.hash))showLogin('','herstel');else start();
 }
 </script>
 </body>
