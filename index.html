@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14213D">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Verkoop autoDaan</title>
+<meta name="apple-mobile-web-app-title" content="Verkoop">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: werkbank van de verkoopafdeling, zakelijk en direct
+   IDEA: de werkplaatsorder: één auto per kaart, de stuurkaart als maandrapport
+   PICTURE: de live winstkaart naast het formulier en de grote stand t/m maand op de stuurkaart
+   COLOUR and TYPE: autoDaan navy #14213D, groen #2F6B1F, oranje accent #E08A2E; Space Grotesk + Inter
+   LAYOUT: vaste balk met tabs en maand, daaronder één werkvlak; stapelt onder 760px */
+:root{color-scheme:light dark;--bg:light-dark(#F6F5F0,#10182c);--card:light-dark(#fff,#18223a);--ink:light-dark(#14213D,#EEF1F7);--mut:light-dark(#5b6476,#a7b0c2);--line:light-dark(#E2E0D6,#2b3755);--navy:#14213D;--blue:light-dark(#1F4E79,#7fb0e0);--grn:light-dark(#2F6B1F,#9BD37F);--org:#E08A2E;--red:light-dark(#B4441C,#ff8a6a);--gbg:light-dark(#E4F1DC,#1f3a1c);--obg:light-dark(#FCEBD3,#43301a);--rbg:light-dark(#F8DCD3,#4a221a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',Arial,sans-serif;margin:0;line-height:1.1}
+header{background:var(--navy);color:#F6F5F0;position:sticky;top:0;z-index:5}
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;padding:12px max(4vw,14px)}
+.top h1{font-size:22px;flex:1 1 auto}.top h1 span{color:#9BD37F}
+nav{display:flex;gap:4px;overflow-x:auto;padding:0 max(4vw,14px)}
+nav a{flex:none;color:#C9D3E3;text-decoration:none;padding:10px 14px;border-bottom:3px solid transparent;font-weight:600;font-size:15px}
+nav a.on{color:#fff;border-color:var(--org)}
+nav svg{display:none;width:22px;height:22px}
+select,input,button,textarea{font:inherit;font-size:16px}
+.msel{background:#22325a;color:#fff;border:1px solid #3a4c78;border-radius:8px;padding:8px 10px;min-height:44px}
+main{max-width:1240px;margin:0 auto;padding:24px max(4vw,14px) 80px}
+.note{padding:10px 14px;border-radius:10px;background:var(--obg);margin:0 0 16px;font-size:15px}
+.note.err{background:var(--rbg)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+fieldset{border:0;padding:0;margin:0 0 18px}
+legend{font-family:'Space Grotesk';font-weight:700;font-size:18px;margin-bottom:8px}
+.fl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
+label input,label select{min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink)}
+label.miss input,label.miss select{border-color:var(--org);background:var(--obg)}
+input:focus-visible,select:focus-visible,button:focus-visible,a:focus-visible{outline:3px solid var(--org);outline-offset:2px}
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:44px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer;font-weight:600}
+.seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn{min-height:44px;padding:10px 18px;border-radius:10px;border:0;background:var(--navy);color:#fff;font-weight:600;cursor:pointer}
+:root[data-theme=dark] .btn{background:#2c4374}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .btn{background:#2c4374}}
+.btn.o{background:var(--org);color:#14213D}.btn.l{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:default}
+.live{position:sticky;top:120px;background:var(--navy);color:#F6F5F0;border-radius:14px;padding:22px}
+.live .big{font-family:'Space Grotesk';font-size:clamp(38px,6vw,52px);font-weight:700;margin:6px 0}
+.live dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:14px 0 0;font-size:15px}
+.live dt{color:#C9D3E3}.live dd{margin:0;text-align:right;white-space:nowrap}
+.live .warn{margin-top:14px;font-size:14px;color:#FFD9A8}#lwarn2{display:none}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.kpi b{display:block;font-family:'Space Grotesk';font-size:clamp(26px,3.4vw,38px);line-height:1.1;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--mut)}
+.meter{height:10px;background:var(--line);border-radius:6px;margin-top:10px;overflow:hidden}.meter i{display:block;height:100%;background:var(--grn)}
+.hero{background:var(--navy);color:#F6F5F0;border-radius:16px;padding:24px;margin-bottom:22px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:end}
+.hero h2{font-size:clamp(28px,4vw,44px)}.hero p{margin:6px 0 0;color:#C9D3E3}
+.bars{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;height:150px}
+.bars div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;gap:2px;font-size:11px;color:#C9D3E3}
+.bars i{display:block;width:100%;border-radius:3px 3px 0 0}
+h3.s{font-size:20px;margin:26px 0 10px}
+details.blk{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:12px;padding:0 16px}
+details.blk>summary{font-family:'Space Grotesk';font-weight:700;font-size:19px;padding:14px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;min-height:52px}
+details.blk>summary::after{content:'+';font-size:24px;color:var(--org)}details.blk[open]>summary::after{content:'–'}
+details.blk[open]{padding-bottom:14px}details.blk>summary::-webkit-details-marker{display:none}
+details.blk .card{border:0;padding:0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:12px;color:#fff;background:var(--navy);padding:8px 10px;font-weight:600}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap}
+tr.cur td{background:light-dark(#EAF1F9,#1d2c4a);font-weight:600}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.noamb .ca,.noprev .cp{display:none!important}
+.ok{background:var(--gbg);color:var(--grn)}.mid{background:var(--obg);color:light-dark(#8a4b00,#ffc37a)}.bad{background:var(--rbg);color:var(--red)}.nn{background:var(--line);color:var(--mut)}
+ol.acts{margin:0;padding-left:22px}ol.acts li{margin:6px 0}
+.neg{color:var(--red)}.pos{color:var(--grn)}
+.flag{display:inline-block;font-size:12px;color:var(--red);font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.small{font-size:13px;color:var(--mut)}
+.dlg{position:fixed;inset:0;background:rgba(10,15,30,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+.dlg.on{display:flex}.dlg .card{max-width:440px}
+.offg input{width:100%;min-height:40px;border:1px solid var(--line);border-radius:6px;padding:6px;text-align:right;background:var(--bg);color:var(--ink)}
+pre,.scroll{overflow-x:auto}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.grid2,.hero{grid-template-columns:minmax(0,1fr)}.live{position:static}}
+@media(max-width:400px){.top h1 span{display:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:9em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:8.5em;margin-inline-start:-9em;color:var(--mut);font-size:12px}.stack td:empty{display:none}.stack td:first-child{padding-inline-start:0;font-weight:700;font-size:15px}.stack td:first-child::before{display:none}.stack tr{grid-template-columns:1fr 1fr;column-gap:12px}.stack td:first-child{grid-column:1/-1}.stack td{padding-inline-start:0}.stack td::before{float:none;display:block;width:auto;margin:0}}
+@media(max-width:760px){
+.top{padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));gap:8px;flex-wrap:nowrap}.top h1{font-size:18px}.ml{display:none}.msel{padding:6px 8px;min-height:40px}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--navy);padding:0 4px env(safe-area-inset-bottom);gap:0;border-top:1px solid #2b3a63;overflow:visible}
+nav a{flex:1 1 0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px 9px;font-size:11px;border-bottom:0;border-top:3px solid transparent;min-height:56px}
+nav a.on{border-top-color:var(--org)}nav svg{display:block}
+main{padding:14px 12px calc(84px + env(safe-area-inset-bottom))}
+.card{padding:14px}.hero{padding:18px;gap:14px}
+.grid2 .live{order:-1;position:sticky;top:60px;z-index:4;padding:12px 16px;display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px}
+.live .big{font-size:30px;margin:0;grid-column:2;grid-row:1/3}.live dl,#lwarn{display:none}#lwarn2{display:block;margin:2px 0 0;grid-column:1;font-size:13px}.top h1{white-space:nowrap}.seg button{font-size:14px;padding:0 4px}
+.fl{grid-template-columns:repeat(2,minmax(0,1fr))}.seg{grid-column:1/-1}.fl>label:has(.seg){grid-column:1/-1}
+.row .btn{flex:1 1 auto}h3.s{font-size:18px}
+}
+@media(max-width:400px){.top h1 span{display:none}}
+@media(max-width:600px){.hm{display:none}.offg th,.offg td{padding:6px 4px}.kpi{padding:12px}}
+@media(prefers-reduced-motion:no-preference){.meter i{transition:width .5s}}
+/* telefoon-uitbreiding: maandbalk, kaartenlijst, zoeken, stappers */
+.mbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+.mbar b{font-family:'Space Grotesk';font-size:20px;text-align:center;flex:1}
+.mbar button{min-width:48px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:22px;font-weight:700;cursor:pointer}
+.mbar button:disabled{opacity:.35;cursor:default}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center}
+.tools input[type=search]{flex:1 1 220px;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--card);color:var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-weight:600;cursor:pointer;font-size:14px}
+.chip.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+:root[data-theme=dark] .chip.on{background:#2c4374}
+.clist{display:none}
+.ccard{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 10px;width:100%;text-align:left;color:var(--ink);font:inherit;cursor:pointer}
+.ccard .k{font-family:'Space Grotesk';font-weight:700;font-size:18px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ccard .w{font-family:'Space Grotesk';font-weight:700;font-size:20px;text-align:right;white-space:nowrap}
+.ccard .s{font-size:13px;color:var(--mut)}
+.ccard .s.r{text-align:right;white-space:nowrap}
+.sumbar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.sumbar div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px}
+.sumbar b{display:block;font-family:'Space Grotesk';font-size:20px;white-space:nowrap}
+.sumbar span{font-size:12px;color:var(--mut)}
+.offm{display:none;margin-bottom:16px}
+.step{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.step button{min-width:52px;min-height:52px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:24px;font-weight:700;cursor:pointer}
+.step b{font-family:'Space Grotesk';font-size:26px;min-width:2.2ch;text-align:center}
+#del{display:none}#del.on{display:inline-block}
+@media(max-width:760px){
+ .clist{display:block}.ctable{display:none}.offm{display:block}
+ #f .row.sv{position:sticky;bottom:calc(64px + env(safe-area-inset-bottom));background:var(--card);margin:0 -14px -14px;padding:10px 14px;border-top:1px solid var(--line);border-radius:0 0 14px 14px;z-index:3}
+ #f .row.sv #fmsg{flex-basis:100%}
+}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t.tHead||t).rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+ <div class="top"><h1>autoDaan <span>verkoop</span></h1>
+  <label style="color:#C9D3E3;flex-direction:row;align-items:center;gap:8px"><span class="ml">Jaar</span> <select id="ysel" class="msel"></select></label>
+  <label style="color:#C9D3E3;flex-direction:row;align-items:center;gap:8px"><span class="ml">Maand</span> <select id="msel" class="msel"></select></label>
+  <button id="uit" type="button" hidden style="background:none;border:1px solid #3a4a6e;color:#C9D3E3;border-radius:8px;min-height:36px;padding:4px 10px;font:600 14px Inter,Arial,sans-serif;cursor:pointer">Uitloggen</button></div>
+ <nav id="nav"><a href="#stuurkaart"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V10M10 19V5M16 19v-7M22 19H2"/></svg><span>Stuurkaart</span></a><a href="#invoeren"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg><span>Invoeren</span></a><a href="#autos"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Auto's</span></a><a href="#offertes"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg><span>Offertes</span></a><a href="#beheer"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.9V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4z"/></svg><span>Beheer</span></a></nav>
+</header>
+<main>
+ <p id="status" class="note">Gegevens laden…</p>
+ <section id="v-stuurkaart"></section>
+ <section id="v-invoeren" hidden>
+  <div class="grid2">
+   <form id="f" class="card" novalidate>
+    <h2 id="ftitle" style="font-size:28px;margin-bottom:16px">Auto invoeren</h2>
+    <fieldset><legend>Auto</legend>
+     <div class="fl">
+      <label>Soort<div class="seg" id="soort"><button type="button" data-v="P">Personen</button><button type="button" data-v="B">Bedrijf</button><button type="button" data-v="H">Handel</button></div></label>
+      <label id="l-verkoper">Verkoper<select name="verkoper"></select></label>
+      <label>Kenteken<input name="kenteken" autocomplete="off"></label>
+      <label>Merk<input name="merk"></label><label>Type<input name="model"></label>
+     </div></fieldset>
+    <fieldset><legend>Prijs</legend>
+     <div class="fl">
+      <label>Inkoopprijs<input name="inkoop" inputmode="decimal"></label>
+      <label>Marge / Btw<select name="margebtw"><option value="">-</option><option>Marge</option><option>Btw</option></select></label>
+      <label>Verkoopprijs<input name="verkoop" inputmode="decimal"></label>
+      <label>Afleverpakket incl btw<input name="aflever" inputmode="decimal"></label>
+     </div></fieldset>
+    <fieldset><legend>Kosten</legend>
+     <div class="fl">
+      <label id="l-rijklaar">Kosten rijklaar ex btw<input name="rijklaar" inputmode="decimal"></label>
+      <label id="l-garantie">Garantie (0 = geen)<input name="garantie" inputmode="decimal"></label>
+      <label>Retour In de Wal<input name="retour" inputmode="decimal"></label>
+     </div></fieldset>
+    <fieldset><legend>Producten (prijs en provisie)</legend>
+     <div class="fl">
+      <label>Financiering<input name="fin" inputmode="decimal"></label><label>Provisie financiering<input name="finprov" inputmode="decimal"></label>
+      <label>Verzekering<input name="verz" inputmode="decimal"></label><label>Provisie verzekering<input name="verzprov" inputmode="decimal"></label>
+      <label>Pechhulp<input name="pech" inputmode="decimal"></label><label>Provisie pechhulp<input name="pechprov" inputmode="decimal"></label>
+     </div></fieldset>
+    <fieldset><legend>Datums en klant</legend>
+     <div class="fl">
+      <label id="l-verkoopdatum">Verkoopdatum<input name="verkoopdatum" type="date"></label>
+      <label>Inkoopdatum<input name="inkoopdatum" type="date"></label>
+      <label>Maand<select name="maand"></select></label>
+      <label>Inruil<select name="inruil"><option value="">-</option><option>Ja</option><option>Nee</option></select></label>
+      <label id="l-herkomst">Herkomst klant<select name="herkomst"></select></label>
+     </div></fieldset>
+    <div class="row sv"><button class="btn o" id="save" type="submit">Opslaan</button><button class="btn l" type="button" id="clr">Leegmaken</button><button class="btn l" type="button" id="del" style="color:var(--red)">Verwijderen</button><span id="fmsg" class="small" role="status"></span></div>
+   </form>
+   <aside class="live" aria-live="polite">
+    <div class="small" style="color:#C9D3E3">Winst op deze auto</div>
+    <div class="big" id="lw">–</div>
+    <dl><dt>Marge (verkoop − inkoop)</dt><dd id="lm">–</dd><dt>Ex btw (incl. aflever)</dt><dd id="le">–</dd><dt>Provisies</dt><dd id="lp">–</dd><dt>Stadagen</dt><dd id="ls">–</dd><dt>Norm</dt><dd id="ln">–</dd></dl>
+    <div class="warn" id="lwarn"></div><div class="warn" id="lwarn2"></div>
+   </aside>
+  </div>
+ </section>
+ <section id="v-autos" hidden></section>
+ <section id="v-offertes" hidden></section>
+ <section id="v-beheer" hidden></section>
+</main>
+<div class="dlg" id="dlg"><div class="card"><p id="dlgt" style="margin-top:0"></p><div class="row"><button class="btn o" id="dlgy"></button><button class="btn l" id="dlgn">Annuleren</button></div></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+{
+const MN=['Januari','Februari','Maart','April','Mei','Juni','Juli','Augustus','September','Oktober','November','December'];
+// Begroting per jaar, exact uit het verkoopmodel van dat jaar
+const Z12=[0,0,0,0,0,0,0,0,0,0,0,0];
+// De begroting staat in SharePoint (lijst VerkoopApp, item "begroting") en komt pas na inloggen binnen.
+const ZB=()=>({pw:Z12,bw:Z12,h:Z12,prov:Z12,pech:Z12,premie:Z12,doel:Z12,amb:null});
+const YEARS={2026:{B:ZB(),V:null,bron:''},2027:{B:ZB(),V:null,bron:''}};
+const HERK=['Website','Marktplaats','AutoScout24','Bestaande klant','Doorverwijzing','Langskomen','Overig'];
+const BTW=1.21, NUMF=['inkoop','verkoop','aflever','rijklaar','garantie','retour','fin','finprov','verz','verzprov','pech','pechprov'];
+const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>n==null||!isFinite(n)?'–':(n<0?'-':'')+'€ '+Math.round(Math.abs(n)).toLocaleString('nl-NL');
+const pct=n=>n==null||!isFinite(n)?'–':Math.round(n*100)+'%';
+const nr=(n,d=0)=>n==null||!isFinite(n)?'–':n.toLocaleString('nl-NL',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sum=a=>a.reduce((x,y)=>x+(y||0),0);
+function pNL(v){if(v==null)return null;if(typeof v==='number')return isFinite(v)?v:null;let s=String(v).trim().replace(/[€\s]/g,'');if(s==='')return null;if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(/^-?\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');const n=Number(s);return isFinite(n)?n:null}
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const dParse=s=>{if(!s)return null;const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+
+let cars=[], off={}, afs={}, set={normG:1080,normH:320,maxStad:90,verd:{S:0,C:.67,D:.33},verkopers:['S','C','D']};
+let db=null, dl=null, canWrite=true, editId=null, soort='', loaded=false;
+const now=new Date();let Y=YEARS[now.getFullYear()]?now.getFullYear():2027;try{const y=Number(localStorage.getItem('vk_jaar'));if(YEARS[y])Y=y}catch(e){}
+let M=now.getFullYear()===Y?now.getMonth()+1:(Y<now.getFullYear()?12:1);
+let B=YEARS[Y].B, prevCars=[], UNS=[];
+const PB=()=>YEARS[Y-1]?.B, hasPrev=()=>!!(YEARS[Y-1]&&(prevCars.length||YEARS[Y].V)), hasAmb=()=>!!B.amb;
+function pstat(i){ // vorig jaar, maand-index i
+ if(!hasPrev())return{t:null,g:null,h:null,m:null,wg:null,wh:null,p:null};
+ if(!prevCars.length){const V=YEARS[Y].V;return{t:V.tot[i],g:V.g[i],h:V.h[i],m:V.marge[i],wg:V.wg[i],wh:V.wh[i],p:V.prov[i]}}
+ const cs=prevCars.filter(c=>c.maand===i+1&&['P','B','H'].includes(c.soort)),g=cs.filter(gebr),h=cs.filter(c=>c.soort==='H');
+ const wg=sum(g.map(winst)),wh=sum(h.map(winst)),pv=sum(cs.map(provC));return{t:cs.length,g:g.length,h:h.length,wg,wh,p:pv,m:wg+wh+pv-PB().premie[i]}}
+
+// ---- rekenregels (gelijk aan het Excel-model) ----
+const winst=c=>c.verkoop==null?null:((c.verkoop-(c.inkoop||0))+(c.aflever||0))/BTW-(c.rijklaar||0)-(c.garantie||0)+(c.retour||0);
+const provC=c=>(c.finprov||0)+(c.verzprov||0)+(c.pechprov||0);
+const stad=c=>c.verkoopdatum&&c.inkoopdatum?Math.round((dParse(c.verkoopdatum)-dParse(c.inkoopdatum))/864e5):null;
+const gebr=c=>c.soort==='P'||c.soort==='B';
+function missing(c){const m=[];if(!c.verkoper)m.push('verkoper');if(gebr(c)&&c.rijklaar==null)m.push('rijklaarkosten');if(gebr(c)&&c.garantie==null)m.push('garantie');if(!c.verkoopdatum)m.push('verkoopdatum');if(!c.herkomst)m.push('herkomst');return m}
+function mstat(m){ // m = 1..12
+ const cs=cars.filter(c=>c.maand===m&&['P','B','H'].includes(c.soort)), i=m-1, o=off['m'+m]||{};
+ const g=cs.filter(gebr), h=cs.filter(c=>c.soort==='H');
+ const wg=sum(g.map(winst)), wh=sum(h.map(winst)), pv=sum(cs.map(provC));
+ const s={g:g.length,h:h.length,t:cs.length,wg,wh,prov:pv,marge:wg+wh+pv-B.premie[i],off:sum(set.verkopers.map(v=>o[v]||0)),
+  bg:B.pw[i]+B.bw[i],bh:B.h[i],bt:B.pw[i]+B.bw[i]+B.h[i],bm:B.doel[i],bp:B.prov[i]+B.pech[i],amb:B.amb?B.amb[i]:null,prem:B.premie[i],
+  v:pstat(i),
+  ctl:{verkoper:cs.filter(c=>!c.verkoper).length,rijklaar:g.filter(c=>c.rijklaar==null).length,garantie:g.filter(c=>c.garantie==null).length,datum:cs.filter(c=>!c.verkoopdatum).length,herkomst:cs.filter(c=>!c.herkomst).length,verlies:cs.filter(c=>(winst(c)??0)<0).length,stad:cs.filter(c=>(stad(c)??0)>set.maxStad).length},
+  fin:g.filter(c=>(c.fin||0)>0||(c.finprov||0)>0).length,
+  vk:Object.fromEntries(set.verkopers.map(v=>[v,{n:cs.filter(c=>c.verkoper===v).length,w:sum(cs.filter(c=>c.verkoper===v).map(winst)),o:o[v]||0}]))};
+ return s}
+function ytd(m){const a=[];for(let i=1;i<=m;i++)a.push(mstat(i));const r={};
+ for(const k of ['g','h','t','wg','wh','prov','marge','off','bg','bh','bt','bm','bp','amb','prem','fin'])r[k]=sum(a.map(x=>x[k]));
+ r.v={};for(const k of ['t','g','h','m','wg','wh','p'])r.v[k]=hasPrev()?sum(a.map(x=>x.v[k])):null;
+ r.ctl={};for(const k in a[0].ctl)r.ctl[k]=sum(a.map(x=>x.ctl[k]));
+ r.vk={};for(const v of set.verkopers)r.vk[v]={n:sum(a.map(x=>x.vk[v].n)),w:sum(a.map(x=>x.vk[v].w)),o:sum(a.map(x=>x.vk[v].o))};
+ return r}
+const status=(r,d)=>r==null||d==null?'nn':(d===0?'nn':(r/d>=1?'ok':r/d>=.8?'mid':'bad'));
+const SW={ok:'Op koers',mid:'Bijna',bad:'Achter',nn:'nog niets'};
+const pill=(k,t)=>`<span class="pill ${k}">${esc(t||SW[k])}</span>`;
+
+// ---- stuurkaart ----
+function rowsFor(s){const dv=(a,b)=>b?a/b:null;return[
+ ["Gebruikte auto's (PW+BW)",s.bg,s.g,s.v.g,'n'],['Handel',s.bh,s.h,s.v.h,'n'],["Totaal auto's",s.bt,s.t,s.v.t,'n'],
+ ['Bruto marge',s.bm,s.marge,s.v.m,'e',s.amb],['Provisies',s.bp,s.prov,s.v.p,'e'],
+ ['Marge per gebruikte auto',set.normG,dv(s.wg,s.g),dv(s.v.wg,s.v.g),'e'],['Marge per handelsauto',set.normH,dv(s.wh,s.h),dv(s.v.wh,s.v.h),'e'],
+ ['Bruto marge per auto (na premie)',dv(s.bm,s.bt),dv(s.marge,s.t),dv(s.v.m,s.v.t),'e']]}
+function tbl(s){const f=(v,t)=>t==='n'?nr(v):eur(v);
+ return `<div class="scroll"><table class="stack"><thead><tr><th>Onderdeel</th><th class="n">Doel</th><th class="n">Realisatie</th><th class="n">Verschil</th><th class="n">%</th><th>Status</th><th class="n ca">Ambitie</th><th class="n cp">${Y-1}</th><th class="n cp">t.o.v. ${Y-1}</th></tr></thead><tbody>`+
+ rowsFor(s).map(([l,d,r,v,t,a])=>{const k=status(r,d);return `<tr><td>${l}</td><td class="n">${f(d,t)}</td><td class="n">${f(r,t)}</td><td class="n ${r!=null&&r-d<0?'neg':''}">${r==null?'–':f(r-d,t)}</td><td class="n">${r==null?'–':pct(d?r/d:null)}</td><td>${pill(r==null?'nn':k)}</td><td class="n ca">${a!=null?eur(a):''}</td><td class="n cp">${v==null?'–':f(v,t)}</td><td class="n cp ${r!=null&&v!=null&&r-v<0?'neg':'pos'}">${r==null||v==null?'–':f(r-v,t)}</td></tr>`}).join('')+'</tbody></table></div>'}
+function acties(sm,sy){const A=[],m=MN[M-1].toLowerCase(),rest=12-M,yr=ytd(12);
+ if(sm.g<sm.bg)A.push(`Nog ${sm.bg-sm.g} gebruikte auto's verkopen in ${m} (${sm.g} van ${sm.bg}).`);
+ if(sm.h<sm.bh)A.push(`Nog ${sm.bh-sm.h} handelsauto's verkopen in ${m} (${sm.h} van ${sm.bh}).`);
+ if(sm.marge<sm.bm)A.push(`Nog ${eur(sm.bm-sm.marge)} bruto marge nodig in ${m}.`);
+ if(sy.g&&sy.wg/sy.g<set.normG)A.push(`Marge per gebruikte auto t/m ${m} is ${eur(sy.wg/sy.g)}, norm ${eur(set.normG)}: bespreek inkoopprijs, korting en afleverpakketten.`);
+ if(sy.h&&sy.wh/sy.h<set.normH)A.push(`Marge per handelsauto t/m ${m} is ${eur(sy.wh/sy.h)}, norm ${eur(set.normH)}.`);
+ if(sy.marge<sy.bm)A.push(`Jaar: ${eur(sy.bm-sy.marge)} achter op het doel.`+(rest>0?` Nodig: ${eur((yr.bm-sy.marge)/rest)} per maand tot het einde van het jaar.`:''));
+ if(rest>0&&yr.bt-sy.t>0)A.push(`Jaar: nog ${yr.bt-sy.t} auto's nodig, gemiddeld ${nr((yr.bt-sy.t)/rest,1)} per maand.`);
+ const mis=sy.ctl.verkoper+sy.ctl.rijklaar+sy.ctl.garantie+sy.ctl.datum+sy.ctl.herkomst;
+ if(mis)A.push(`Invullen: ${mis} ontbrekende gegevens (zie Controle). Aanvullen voor het overleg, anders klopt de marge niet.`);
+ if(!sm.off)A.push(`Offertes van ${m} invullen per verkoper.`);
+ if(sy.ctl.verlies)A.push(`Bespreek de ${sy.ctl.verlies} auto('s) met verlies.`);
+ if(sy.ctl.stad)A.push(`Bespreek de ${sy.ctl.stad} auto('s) die langer dan ${set.maxStad} dagen op voorraad stonden.`);
+ for(const v of set.verkopers){const d=(set.verd[v]||0)*sy.bt;if(d&&sy.vk[v].n/d<.8)A.push(`Verkoper ${v}: ${sy.vk[v].n} van ${nr(d)} auto's t/m ${m}.`)}
+ if(sm.g&&sm.fin/sm.g<.5)A.push(`Financiering bij ${pct(sm.fin/sm.g)} van de gebruikte auto's deze maand: bij elke auto aanbieden.`);
+ if(hasPrev()&&sy.marge<sy.v.m&&sy.t)A.push(`T.o.v. ${Y-1}: ${eur(sy.v.m-sy.marge)} minder bruto marge t/m ${m}.`);
+ return A}
+function renderStuur(){const sm=mstat(M),sy=ytd(M),yr=ytd(12),m=MN[M-1],rest=12-M;
+ const prog=sy.bm?sy.marge/sy.bm*yr.bm:0, progA=sy.bt?sy.t/sy.bt*yr.bt:0;
+ const mis=sy.ctl.verkoper+sy.ctl.rijklaar+sy.ctl.garantie+sy.ctl.datum+sy.ctl.herkomst;
+ const mx=Math.max(1,...(B.amb||B.doel),...B.doel,...Array.from({length:12},(_,i)=>Math.max(0,mstat(i+1).v.m||0)),...Array.from({length:12},(_,i)=>Math.max(0,mstat(i+1).marge)));
+ const A=acties(sm,sy);
+ const vk=set.verkopers.map(v=>{const d=(set.verd[v]||0)*sy.bt,r=sy.vk[v];return `<tr><td>${esc(v)}</td><td class="n">${pct(set.verd[v]||0)}</td><td class="n">${nr(d,1)}</td><td class="n">${r.n}</td><td class="n">${d?pct(r.n/d):'–'}</td><td>${d?pill(status(r.n,d)):pill('nn','geen doel')}</td><td class="n">${eur(r.w)}</td><td class="n">${r.n?eur(r.w/r.n):'–'}</td><td class="n">${r.o}</td><td class="n">${r.o?pct(r.n/r.o):'–'}</td></tr>`}).join('');
+ const dWin=sy.bt?(sy.bm+sy.prem-sy.bp)/sy.bt:null;
+ const C=[["Auto's zonder verkoper",'verkoper','A'],["Gebruikte auto's zonder rijklaarkosten",'rijklaar','A'],["Gebruikte auto's zonder garantie (vul 0 in als er geen is)",'garantie','A'],["Auto's zonder verkoopdatum",'datum','A'],["Auto's zonder herkomst klant",'herkomst','A'],["Auto's met verlies",'verlies','B'],[`Auto's langer dan ${set.maxStad} stadagen`,'stad','B']];
+ let cum=0;const jr=MN.map((n,i)=>{const s=mstat(i+1),past=i+1<=M;if(past)cum+=s.marge-s.bm;return `<tr class="${i+1===M?'cur':''}"><td>${n}</td><td class="n">${s.bt}</td><td class="n">${past?s.t:''}</td><td class="n">${eur(s.bm)}</td><td class="n">${past?eur(s.marge):''}</td><td class="n ${past&&s.marge<s.bm?'neg':''}">${past?eur(s.marge-s.bm):''}</td><td class="n">${past?eur(cum):''}</td><td class="n ca">${eur(s.amb)}</td><td>${past?pill(status(s.marge,s.bm)):'–'}</td><td class="n cp">${eur(s.v.m)}</td><td class="n cp">${past&&s.v.m!=null?eur(s.marge-s.v.m):''}</td></tr>`}).join('');
+ const af=(afs['m'+M]||[]);
+ $('#v-stuurkaart').innerHTML=`${innerWidth<=760?mbar():''}
+ <div class="hero"><div><p style="margin:0">Stand t/m ${m} ${Y}</p><h2>${eur(sy.marge)} bruto marge</h2><p>doel t/m ${m.toLowerCase()} ${eur(sy.bm)} · ${sy.t} van ${sy.bt} auto's${hasPrev()?` · ${Y-1} t/m ${m.toLowerCase()}: ${eur(sy.v.m)}`:''}</p>
+  <div class="meter" style="background:#33415C"><i style="width:${Math.max(0,Math.min(100,sy.bm?sy.marge/sy.bm*100:0))}%;background:#9BD37F"></i></div></div>
+  <div><div class="small" style="color:#C9D3E3;margin-bottom:6px">Bruto marge per maand: <b style="color:#9BD37F">${Y}</b> · <b style="color:#E08A2E">doel</b>${hasPrev()?` · <b style="color:#8a94a8">${Y-1}</b>`:''}</div><div class="bars" aria-label="Bruto marge per maand">${MN.map((n,i)=>{const s=mstat(i+1),h=v=>Math.max(0,v)/mx*120;return `<div title="${n}"><span style="display:flex;gap:1px;align-items:flex-end;width:100%;height:120px">${hasPrev()?`<i style="height:${h(s.v.m)}px;background:#8a94a8"></i>`:''}<i style="height:${h(s.bm)}px;background:#E08A2E"></i><i style="height:${i+1<=M?h(s.marge):0}px;background:#9BD37F"></i></span>${n.slice(0,1)}</div>`}).join('')}</div></div></div>
+ <div class="kpis">
+  <div class="kpi"><span>Auto's t/m ${m.toLowerCase()}</span><b>${sy.t} <small style="font-size:.5em;color:var(--mut)">/ ${sy.bt}</small></b><div class="meter"><i style="width:${Math.min(100,sy.bt?sy.t/sy.bt*100:0)}%"></i></div></div>
+  <div class="kpi"><span>Marge per gebruikte auto</span><b class="${sy.g&&sy.wg/sy.g<set.normG?'neg':''}">${sy.g?eur(sy.wg/sy.g):'–'}</b><span>norm ${eur(set.normG)}</span></div>
+  <div class="kpi"><span>Prognose bruto marge jaar</span><b>${sy.t?eur(prog):'–'}</b><span>doel ${eur(yr.bm)}${hasAmb()?' · ambitie '+eur(yr.amb):''}</span></div>
+  <div class="kpi"><span>Ontbrekende gegevens</span><b class="${mis?'neg':'pos'}">${mis}</b><span>${mis?'aanvullen, zie Controle':'alles compleet'}</span></div>
+ </div>
+ <div class="card"><h3 style="font-size:20px;margin-bottom:10px">Acties voor het maandoverleg</h3>${A.length?`<ol class="acts">${A.map(a=>`<li>${esc(a)}</li>`).join('')}</ol>`:'<p>Geen acties: alles op koers en compleet.</p>'}</div>
+ <h3 class="s">1. Jaar t/m ${m.toLowerCase()}</h3>${tbl(sy)}
+ <h3 class="s">2. Deze maand: ${m.toLowerCase()}</h3>${tbl(sm)}
+ <h3 class="s">3. Prognose en wat nog nodig is</h3>
+ <div class="scroll"><table class="stack"><thead><tr><th>Onderdeel</th><th class="n">Prognose jaar</th><th class="n">Doel jaar</th><th class="n ca">Ambitie jaar</th><th class="n">Nog nodig</th><th class="n">Per resterende maand</th><th class="n">Per resterende auto</th></tr></thead><tbody>
+  <tr><td>Auto's</td><td class="n">${sy.t?nr(progA):'–'}</td><td class="n">${yr.bt}</td><td class="n ca">${yr.bt}</td><td class="n">${Math.max(0,yr.bt-sy.t)}</td><td class="n">${rest?nr(Math.max(0,yr.bt-sy.t)/rest,1):'–'}</td><td class="n"></td></tr>
+  <tr><td>Bruto marge tot doel</td><td class="n">${sy.t?eur(prog):'–'}</td><td class="n">${eur(yr.bm)}</td><td class="n ca">${eur(yr.amb)}</td><td class="n">${eur(Math.max(0,yr.bm-sy.marge))}</td><td class="n">${rest?eur(Math.max(0,yr.bm-sy.marge)/rest):'–'}</td><td class="n">${yr.bt-sy.t>0?eur(Math.max(0,yr.bm-sy.marge)/(yr.bt-sy.t)):'–'}</td></tr>
+  <tr class="ca"><td>Bruto marge tot ambitie</td><td class="n"></td><td class="n"></td><td class="n ca"></td><td class="n">${eur(Math.max(0,yr.amb-sy.marge))}</td><td class="n">${rest?eur(Math.max(0,yr.amb-sy.marge)/rest):'–'}</td><td class="n">${yr.bt-sy.t>0?eur(Math.max(0,yr.amb-sy.marge)/(yr.bt-sy.t)):'–'}</td></tr>
+ </tbody></table></div><p class="small">Resterende maanden zijn de maanden na ${m.toLowerCase()}.</p>
+ <h3 class="s">4. Per verkoper t/m ${m.toLowerCase()}</h3>
+ <div class="scroll"><table class="stack"><thead><tr><th>Verkoper</th><th class="n">Aandeel</th><th class="n">Doel auto's</th><th class="n">Verkocht</th><th class="n">%</th><th>Status</th><th class="n">Winst</th><th class="n">Winst per auto</th><th class="n">Offertes</th><th class="n">Conversie</th></tr></thead><tbody>${vk}</tbody></table></div>
+ <p class="small">Doel winst per auto uit de begroting: ${eur(dWin)} (voor provisie en premie In de Wal).</p>
+ <h3 class="s">5. Controle: is alles ingevuld?</h3>
+ <div class="scroll"><table class="stack"><thead><tr><th>Controle</th><th class="n">Deze maand</th><th class="n">T/m maand</th><th>Status</th></tr></thead><tbody>${C.map(([l,k,t])=>`<tr><td>${esc(l)}</td><td class="n">${sm.ctl[k]}</td><td class="n">${sy.ctl[k]}</td><td>${sy.ctl[k]?pill(t==='A'?'bad':'mid',t==='A'?'Actie':'Bespreken'):pill('ok','In orde')}</td></tr>`).join('')}
+ <tr><td>Offertes ingevuld deze maand</td><td class="n">${sm.off}</td><td class="n">${sy.off}</td><td>${sm.off?pill('ok','In orde'):pill('bad','Actie')}</td></tr></tbody></table></div>
+ <p class="small">Telt alleen verkochte auto's (personen, bedrijfs of handel). Open de lijst onder Auto's: daar staat per auto wat ontbreekt.</p>
+ <h3 class="s">6. Jaaroverzicht per maand</h3>
+ <div class="scroll"><table class="stack"><thead><tr><th>Maand</th><th class="n">Doel auto's</th><th class="n">Verkocht</th><th class="n">Doel marge</th><th class="n">Marge</th><th class="n">Verschil</th><th class="n">Cumulatief</th><th class="n ca">Ambitie</th><th>Status</th><th class="n cp">${Y-1}</th><th class="n cp">t.o.v. ${Y-1}</th></tr></thead><tbody>${jr}</tbody></table></div>
+ <h3 class="s">7. Afspraken ${m.toLowerCase()}</h3>
+ <div class="card"><div id="afl">${af.length?af.map((a,i)=>`<div class="row" style="border-bottom:1px solid var(--line);padding:6px 0"><span style="flex:1 1 240px">${esc(a.t)}</span><span class="small">${esc(a.wie||'')} ${a.op?'· '+esc(a.op):''}</span>${canWrite?`<button class="btn l" data-afdel="${i}" style="min-height:36px;padding:4px 10px">Klaar</button>`:''}</div>`).join(''):'<p class="small" style="margin:0">Nog geen afspraken voor deze maand.</p>'}</div>
+  ${canWrite?`<form id="aff" class="fl" style="margin-top:12px"><label>Afspraak<input name="t" required></label><label>Wie<input name="wie"></label><label>Klaar op<input name="op" type="date"></label><label>&nbsp;<button class="btn" type="submit">Toevoegen</button></label></form>`:''}</div>`;
+ foldBlocks();
+ const fa=$('#aff');if(fa)fa.onsubmit=async e=>{e.preventDefault();const t=fa.t.value.trim();if(!t)return;const n={...afs};n['m'+M]=[...(n['m'+M]||[]),{t,wie:fa.wie.value.trim(),op:fa.op.value}];await saveDoc('app/afspraken'+Y,n,'afspraak')};
+ $('#v-stuurkaart').querySelectorAll('[data-afdel]').forEach(b=>b.onclick=async()=>{const n={...afs};n['m'+M]=(n['m'+M]||[]).filter((_,i)=>i!=b.dataset.afdel);await saveDoc('app/afspraken'+Y,n,'afspraak')});
+}
+
+// uitklapblokken: op de telefoon dicht, op een groot scherm open; stand blijft bewaard
+const OPEN={};
+function foldBlocks(){const root=$('#v-stuurkaart');[...root.querySelectorAll('h3.s')].forEach((h,i)=>{const d=document.createElement('details');d.className='blk';const key=h.textContent.slice(0,2);d.open=key in OPEN?OPEN[key]:innerWidth>760;
+ const sm=document.createElement('summary');sm.textContent=h.textContent;d.append(sm);let n=h.nextSibling;h.replaceWith(d);while(n&&!(n.matches&&n.matches('h3.s'))){const nx=n.nextSibling;d.append(n);n=nx}
+ d.ontoggle=()=>{OPEN[key]=d.open}})}
+
+// ---- lijst ----
+// maandbalk met vorige/volgende maand (vooral voor de telefoon)
+const mbar=()=>`<div class="mbar"><button type="button" data-mstep="-1" aria-label="Vorige maand" ${M<=1?'disabled':''}>‹</button><b>${MN[M-1]} ${Y}</b><button type="button" data-mstep="1" aria-label="Volgende maand" ${M>=12?'disabled':''}>›</button></div>`;
+function syncNew(){if(editId||!F.maand)return;F.maand.value=M;const d=dParse(F.verkoopdatum.value);if(d&&(d.getFullYear()!==Y||d.getMonth()+1!==M))F.verkoopdatum.value='';if(!F.verkoopdatum.value&&now.getFullYear()===Y&&now.getMonth()+1===M)F.verkoopdatum.value=ymd(now);live()}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-mstep]');if(!b)return;const n=M+Number(b.dataset.mstep);if(n<1||n>12)return;M=n;$('#msel').value=M;syncNew();render()});
+let AQ='',AS='',AJ=false; // zoekterm, soortfilter, heel jaar
+function aFilter(){const q=AQ.trim().toLowerCase().replace(/[\s-]/g,'');
+ return cars.filter(c=>(AJ||c.maand===M)&&(!AS||c.soort===AS)&&(!q||[c.kenteken,c.merk,c.model,c.verkoper].some(v=>String(v||'').toLowerCase().replace(/[\s-]/g,'').includes(q))))
+  .sort((a,b)=>(a.maand-b.maand)||(a.verkoopdatum||'').localeCompare(b.verkoopdatum||''))}
+const SNAME={P:'Personen',B:'Bedrijf',H:'Handel'};
+function aList(){const cs=aFilter(),w=sum(cs.map(winst)),n=cs.length;
+ const cards=cs.map(c=>{const wv=winst(c),mi=missing(c);return `<button type="button" class="ccard" ${canWrite?`data-ed="${esc(c.id)}"`:'disabled'}>
+  <span class="k">${esc(c.kenteken||'(geen kenteken)')} ${pill(c.soort==='H'?'mid':'ok',SNAME[c.soort]||c.soort)}</span><span class="w ${wv<0?'neg':''}">${eur(wv)}</span>
+  <span class="s">${esc([c.merk,c.model].filter(Boolean).join(' ')||'–')}${c.verkoper?' · '+esc(c.verkoper):''}${AJ?' · '+MN[c.maand-1].slice(0,3).toLowerCase():''}</span><span class="s r">verkoop ${eur(c.verkoop)}</span>
+  ${mi.length?`<span class="flag" style="grid-column:1/-1">Ontbreekt: ${esc(mi.join(', '))}</span>`:''}</button>`}).join('');
+ const rows=cs.map(c=>{const w=winst(c),mi=missing(c),sd=stad(c);return `<tr><td>${esc(c.soort)}</td><td>${esc(c.verkoper||'')}</td><td>${esc(c.kenteken||'')}</td><td>${esc([c.merk,c.model].filter(Boolean).join(' '))}${AJ?` <span class="small">(${MN[c.maand-1].slice(0,3).toLowerCase()})</span>`:''}</td><td class="n">${eur(c.verkoop)}</td><td class="n ${w<0?'neg':''}">${eur(w)}</td><td class="n">${eur(provC(c))}</td><td class="n ${sd>set.maxStad?'neg':''}">${sd??'–'}</td><td>${mi.length?`<span class="flag">${esc(mi.join(', '))}</span>`:'<span class="pos">compleet</span>'}</td><td>${canWrite?`<button class="btn l" data-ed="${esc(c.id)}" style="min-height:36px;padding:4px 10px">Wijzig</button> <button class="btn l" data-del="${esc(c.id)}" style="min-height:36px;padding:4px 10px">Verwijder</button>`:''}</td></tr>`}).join('');
+ const box=$('#alist');if(!box)return;
+ box.innerHTML=`<div class="sumbar"><div><span>Auto's</span><b>${n}</b></div><div><span>Winst</span><b class="${w<0?'neg':''}">${eur(w)}</b></div><div><span>Per auto</span><b>${n?eur(w/n):'–'}</b></div></div>`+
+ (n?`<div class="clist">${cards}</div><div class="scroll ctable"><table class="stack"><thead><tr><th>Soort</th><th>Verkoper</th><th>Kenteken</th><th>Auto</th><th class="n">Verkoop</th><th class="n">Winst</th><th class="n">Provisie</th><th class="n">Stadagen</th><th>Ontbreekt</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`
+  :`<div class="card"><p style="margin:0">${AQ||AS?'Niets gevonden met deze zoekopdracht.':`Nog geen auto's in ${AJ?Y:MN[M-1].toLowerCase()}.`} ${canWrite&&!AQ&&!AS?'<a href="#invoeren">Voer een auto in</a>.':''}</p></div>`);
+ box.querySelectorAll('[data-ed]').forEach(b=>b.onclick=()=>{loadForm(cars.find(c=>c.id===b.dataset.ed));location.hash='invoeren';scrollTo(0,0)});
+ box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>delCar(cars.find(x=>x.id===b.dataset.del)))}
+function delCar(c){if(!c)return;ask(`Auto ${c.kenteken||''} verwijderen? Dit kan niet ongedaan worden.`,'Verwijderen',async()=>{try{await db.collection('autos'+Y).doc(c.id).delete();if(editId===c.id){loadForm(null);location.hash='autos'}}catch(e){note('Verwijderen lukte niet: '+(e.code||e),1)}})}
+function renderAutos(){const v=$('#v-autos');
+ if(!v.querySelector('#alist')){v.innerHTML=`<div id="amb"></div><div class="tools"><input type="search" id="aq" placeholder="Zoek kenteken, merk, type of verkoper" aria-label="Zoeken" autocomplete="off"></div>
+  <div class="tools"><div class="chips" id="asf">${[['','Alle'],['P','Personen'],['B','Bedrijf'],['H','Handel']].map(([k,t])=>`<button type="button" class="chip" data-s="${k}">${t}</button>`).join('')}</div>
+  <div class="chips" id="aj"><button type="button" class="chip" data-j="0">Deze maand</button><button type="button" class="chip" data-j="1">Heel ${Y}</button></div></div><div id="alist"></div>`;
+  $('#aq').oninput=e=>{AQ=e.target.value;aList()};
+  $('#asf').onclick=e=>{const b=e.target.closest('[data-s]');if(!b)return;AS=b.dataset.s;renderAutos()};
+  $('#aj').onclick=e=>{const b=e.target.closest('[data-j]');if(!b)return;AJ=b.dataset.j==='1';renderAutos()}}
+ $('#amb').innerHTML=AJ?`<h2 style="font-size:24px;margin-bottom:12px">Auto's ${Y}</h2>`:mbar();
+ $('#aj').querySelector('[data-j="1"]').textContent='Heel '+Y;
+ $('#asf').querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===AS));
+ $('#aj').querySelectorAll('[data-j]').forEach(b=>b.classList.toggle('on',(b.dataset.j==='1')===AJ));
+ aList()}
+// ---- offertes ----
+function renderOff(){const om=off['m'+M]||{};$('#v-offertes').innerHTML=`<h2 style="font-size:28px;margin-bottom:6px">Offertes per verkoper</h2>
+ <div class="card offm">${mbar()}${set.verkopers.map(v=>`<div class="step"><span><b style="font-size:18px">${esc(v)}</b><br><span class="small">offertes</span></span><button type="button" data-os="-1" data-v="${esc(v)}" aria-label="Eén offerte minder voor ${esc(v)}" ${canWrite&&(om[v]||0)>0?'':'disabled'}>−</button><b>${om[v]||0}</b><button type="button" data-os="1" data-v="${esc(v)}" aria-label="Eén offerte erbij voor ${esc(v)}" ${canWrite?'':'disabled'}>+</button></div>`).join('')}
+  <p class="small" style="margin:10px 0 0">Totaal ${sum(set.verkopers.map(v=>om[v]||0))} offertes · ${mstat(M).g} gebruikte auto's verkocht in ${MN[M-1].toLowerCase()}.</p></div>
+ <p class="small">Aantal gemaakte offertes per maand. Wordt bewaard zodra je het veld verlaat.</p>
+ <div class="scroll card offg"><table><thead><tr><th>Maand</th>${set.verkopers.map(v=>`<th class="n">${esc(v)}</th>`).join('')}<th class="n">Totaal</th><th class="n hm">Verkocht gebruikt</th><th class="n hm">Conversie</th></tr></thead><tbody>${MN.map((n,i)=>{const o=off['m'+(i+1)]||{},t=sum(set.verkopers.map(v=>o[v]||0)),s=mstat(i+1);return `<tr class="${i+1===M?'cur':''}"><td>${n}</td>${set.verkopers.map(v=>`<td><input inputmode="numeric" data-m="${i+1}" data-v="${esc(v)}" value="${o[v]??''}" ${canWrite?'':'disabled'} aria-label="Offertes ${esc(v)} ${n}"></td>`).join('')}<td class="n">${t}</td><td class="n hm">${s.g}</td><td class="n hm">${t?pct(s.g/t):'–'}</td></tr>`}).join('')}</tbody></table></div>`;
+ $('#v-offertes').querySelectorAll('[data-os]').forEach(b=>b.onclick=async()=>{const n=JSON.parse(JSON.stringify(off)),k='m'+M,v=b.dataset.v;n[k]=n[k]||{};n[k][v]=Math.max(0,(n[k][v]||0)+Number(b.dataset.os));off=n;renderOff();await saveDoc('app/offertes'+Y,n,'offertes')});
+ $('#v-offertes').querySelectorAll('input').forEach(inp=>inp.onchange=async()=>{const n=JSON.parse(JSON.stringify(off)),k='m'+inp.dataset.m;n[k]=n[k]||{};const v=pNL(inp.value);if(v==null)delete n[k][inp.dataset.v];else n[k][inp.dataset.v]=Math.round(v);await saveDoc('app/offertes'+Y,n,'offertes')});
+}
+
+// ---- beheer ----
+function renderBeheer(){$('#v-beheer').innerHTML=`<h2 style="font-size:28px;margin-bottom:14px">Beheer</h2>
+ <div class="grid2 two">
+ <form id="sf" class="card"><h3 style="margin-bottom:12px">Normen en verdeling</h3><div class="fl">
+  <label>Marge per gebruikte auto<input name="normG" inputmode="decimal" value="${set.normG}"></label>
+  <label>Marge per handelsauto<input name="normH" inputmode="decimal" value="${set.normH}"></label>
+  <label>Max. stadagen<input name="maxStad" inputmode="numeric" value="${set.maxStad}"></label>
+  ${set.verkopers.map(v=>`<label>Aandeel doel ${esc(v)} (%)<input name="vd_${esc(v)}" inputmode="decimal" value="${Math.round((set.verd[v]||0)*100)}"></label>`).join('')}
+  <label>Verkopers (codes, met komma)<input name="vk" value="${esc(set.verkopers.join(','))}"></label>
+ </div><p class="small">De verdeling moet samen 100% zijn.</p><button class="btn" ${canWrite?'':'disabled'}>Opslaan</button> <span id="smsg" class="small"></span></form>
+ <div class="card"><h3 style="margin-bottom:12px">Excel</h3>
+  <p><b>Importeren uit Verkoopmodel ${Y}.xlsx</b><br><span class="small">Leest de maandbladen (rijen 2 t/m 41) en de offertes per verkoper. Auto's die al in de app staan (zelfde kenteken en maand) worden overgeslagen.</span></p>
+  <input type="file" id="xf" accept=".xlsx" ${canWrite?'':'disabled'} aria-label="Excel-bestand kiezen"><p id="xmsg" class="small" role="status"></p>
+  <p style="margin-top:20px"><b>Exporteren naar Excel</b><br><span class="small">Eén blad per maand met dezelfde kolommen A t/m Z als het verkoopmodel, plus de offertes.</span></p>
+  <button class="btn l" id="xexp">Download .xlsx</button> <span id="emsg" class="small"></span>
+  <p class="small" style="margin-top:20px">${esc(YEARS[Y].bron)}</p></div></div>`;
+ $('#sf').onsubmit=async e=>{e.preventDefault();const f=e.target,vks=f.vk.value.split(',').map(s=>s.trim().toUpperCase()).filter(Boolean);const verd={};for(const v of vks)verd[v]=(pNL(f['vd_'+v]?.value)||0)/100;
+  const n={normG:pNL(f.normG.value)??1080,normH:pNL(f.normH.value)??320,maxStad:pNL(f.maxStad.value)??90,verd,verkopers:vks.length?vks:['S','C','D']};
+  const tot=sum(Object.values(verd));$('#smsg').textContent=Math.abs(tot-1)>.005?`Let op: verdeling is ${Math.round(tot*100)}%.`:'';await saveDoc('app/instellingen'+Y,n,'instellingen')};
+ $('#xf').onchange=e=>{const f=e.target.files[0];if(f)importX(f)};
+ $('#xexp').onclick=exportX;
+}
+
+// ---- formulier ----
+const F=$('#f');
+function fillSelects(){F.verkoper.innerHTML='<option value="">-</option>'+set.verkopers.map(v=>`<option>${esc(v)}</option>`).join('');
+ F.herkomst.innerHTML='<option value="">-</option>'+HERK.map(h=>`<option>${esc(h)}</option>`).join('');
+ F.maand.innerHTML=MN.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('')}
+function readForm(){const c={soort,verkoper:F.verkoper.value,kenteken:F.kenteken.value.trim().toUpperCase(),merk:F.merk.value.trim(),model:F.model.value.trim(),margebtw:F.margebtw.value,verkoopdatum:F.verkoopdatum.value,inkoopdatum:F.inkoopdatum.value,maand:Number(F.maand.value),inruil:F.inruil.value,herkomst:F.herkomst.value};for(const k of NUMF)c[k]=pNL(F[k].value);return c}
+function loadForm(c){editId=c?c.id:null;F.reset();fillSelects();soort=c?c.soort:'';for(const k in (c||{}))if(F[k]&&k!=='soort')F[k].value=c[k]??'';if(!c){F.maand.value=M;if(now.getFullYear()===Y&&now.getMonth()+1===M)F.verkoopdatum.value=ymd(now)}
+ $('#del').classList.toggle('on',!!c&&canWrite);
+ $('#ftitle').textContent=c?'Auto wijzigen':'Auto invoeren';$('#save').textContent=c?'Wijziging opslaan':'Opslaan';segs();live()}
+function segs(){$('#soort').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===soort))}
+function live(){const c=readForm(),w=winst(c),sd=stad(c),mi=missing(c);
+ $('#lw').textContent=eur(w);$('#lm').textContent=c.verkoop==null?'–':eur(c.verkoop-(c.inkoop||0));$('#le').textContent=c.verkoop==null?'–':eur(((c.verkoop-(c.inkoop||0))+(c.aflever||0))/BTW);
+ $('#lp').textContent=eur(provC(c));$('#ls').textContent=sd??'–';const nm=c.soort==='H'?set.normH:gebr(c)?set.normG:null;$('#ln').textContent=nm==null?'–':eur(nm);
+ $('#lw').style.color=w==null?'':(nm!=null&&w<nm?'#FFB27A':'#9BD37F');
+ $('#lwarn').textContent=(c.soort?'':'Kies de soort. ')+(mi.length?'Nog invullen: '+mi.join(', ')+'.':'');$('#lwarn2').textContent=!c.soort?'Kies de soort':mi.length?`Nog ${mi.length} veld${mi.length>1?'en':''} invullen`:'Compleet';
+ for(const [id,k] of [['l-verkoper','verkoper'],['l-rijklaar','rijklaarkosten'],['l-garantie','garantie'],['l-verkoopdatum','verkoopdatum'],['l-herkomst','herkomst']])$('#'+id).classList.toggle('miss',mi.includes(k))}
+F.addEventListener('input',e=>{if(e.target.name==='verkoopdatum'&&e.target.value){const d=dParse(e.target.value);if(d.getFullYear()===Y)F.maand.value=d.getMonth()+1}live()});
+$('#soort').onclick=e=>{const b=e.target.closest('button');if(!b)return;soort=b.dataset.v;segs();live()};
+$('#clr').onclick=()=>loadForm(null);
+$('#del').onclick=()=>delCar(cars.find(c=>c.id===editId));
+F.onsubmit=async e=>{e.preventDefault();const c=readForm();if(!c.soort){$('#fmsg').textContent='Kies eerst de soort (personen, bedrijfs of handel).';return}
+ if(!db){$('#fmsg').textContent='Opslaan kan nu niet: geen verbinding met de gegevens.';return}
+ c.bijgewerkt=new Date().toISOString();$('#save').disabled=true;
+ try{if(editId){await db.collection('autos'+Y).doc(editId).set(c)}else{c.ingevoerd=c.bijgewerkt;await db.collection('autos'+Y).add(c)}
+  const mi=missing(c);$('#fmsg').textContent=`Opgeslagen in ${MN[c.maand-1].toLowerCase()}.`+(mi.length?' Nog aanvullen: '+mi.join(', ')+'.':'');loadForm(null)}
+ catch(err){$('#fmsg').textContent=err.code==='quota_exceeded'?'Opslaan lukte niet: de database is vol.':'Opslaan lukte niet ('+(err.code||err)+'). Probeer het opnieuw.'}
+ $('#save').disabled=false};
+
+// ---- Excel ----
+function xdate(v){if(v==null||v==='')return'';if(v instanceof Date)return ymd(v);if(typeof v==='number'&&v>20000){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}return''}
+async function importX(file){const msg=$('#xmsg');if(!window.XLSX){msg.textContent='De Excel-lezer is niet geladen.';return}
+ msg.textContent='Bestand lezen…';try{const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true});const add=[];const no=JSON.parse(JSON.stringify(off));let skip=0;
+  MN.forEach((n,i)=>{const ws=wb.Sheets[n];if(!ws)return;const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null});
+   for(let r=1;r<=40;r++){const x=rows[r]||[];const s=String(x[0]??'').trim().toUpperCase();const mb=String(x[6]??'').trim().toLowerCase();if(!['P','B','H'].includes(s))continue;
+    const c={soort:s,verkoper:String(x[1]??'').trim().toUpperCase(),kenteken:String(x[2]??'').trim().toUpperCase(),merk:String(x[3]??'').trim(),model:String(x[4]??'').trim(),inkoop:pNL(x[5]),margebtw:mb.startsWith('m')?'Marge':mb.startsWith('b')?'Btw':'',verkoop:pNL(x[7]),aflever:pNL(x[10]),rijklaar:pNL(x[11]),garantie:pNL(x[12]),retour:pNL(x[13]),fin:pNL(x[14]),finprov:pNL(x[15]),verz:pNL(x[16]),verzprov:pNL(x[17]),pech:pNL(x[18]),pechprov:pNL(x[19]),verkoopdatum:xdate(x[21]),inkoopdatum:xdate(x[22]),inruil:String(x[24]??'').trim(),herkomst:String(x[25]??'').trim(),maand:i+1};
+    if(cars.some(o=>o.maand===c.maand&&o.kenteken&&o.kenteken===c.kenteken)||add.some(o=>o.maand===c.maand&&o.kenteken&&o.kenteken===c.kenteken)){skip++;continue}
+    add.push(c)}
+   for(let r=45;r<=47;r++){const x=rows[r]||[];const v=String(x[3]??'').trim().toUpperCase(),q=pNL(x[13]);if(v&&q!=null){no['m'+(i+1)]=no['m'+(i+1)]||{};no['m'+(i+1)][v]=q}}});
+  msg.textContent=`${add.length} auto's gevonden${skip?`, ${skip} al aanwezig`:''}.`;
+  if(!add.length&&JSON.stringify(no)===JSON.stringify(off))return;
+  ask(`${add.length} auto's en de offertes uit ${esc(file.name)} toevoegen aan de app?`,'Importeren',async()=>{let k=0;try{for(const c of add){c.ingevoerd=c.bijgewerkt=new Date().toISOString();c.bron='excel';await db.collection('autos'+Y).add(c);k++;msg.textContent=`Importeren… ${k} van ${add.length}`}
+   await db.doc('app/offertes'+Y).set(no);msg.textContent=`Klaar: ${k} auto's geïmporteerd.`}catch(e){msg.textContent=`Gestopt na ${k} auto's: ${e.code||e}.`}})}
+ catch(e){msg.textContent=`Dit bestand kon niet gelezen worden. Kies het Verkoopmodel ${Y} (.xlsx).`}}
+async function exportX(){const msg=$('#emsg');if(!window.XLSX||!dl){msg.textContent='Downloaden kan niet in deze weergave.';return}
+ const H=['P/B/H','Verkoper','Kenteken','Merk','Type','Inkoopprijs','Marge/Btw','Verkoopprijs','Marge','Ex Btw','Afleverpakket incl btw','Kosten rijklaar ex btw','Garantie','Retour In de Wal','Financiering','Provisie financiering','Verzekering','Provisie verzekering','Pechhulp','Provisie pechhulp','Winst','Verkoopdatum','Inkoopdatum','Stadagen','Inruil','Herkomst klant'];
+ const wb=XLSX.utils.book_new();MN.forEach((n,i)=>{const rows=[H,...cars.filter(c=>c.maand===i+1).map(c=>{const mg=c.verkoop==null?null:c.verkoop-(c.inkoop||0);return[c.soort,c.verkoper,c.kenteken,c.merk,c.model,c.inkoop,c.margebtw,c.verkoop,mg,mg==null?null:mg/BTW,c.aflever,c.rijklaar,c.garantie,c.retour,c.fin,c.finprov,c.verz,c.verzprov,c.pech,c.pechprov,winst(c),c.verkoopdatum?dParse(c.verkoopdatum):null,c.inkoopdatum?dParse(c.inkoopdatum):null,stad(c),c.inruil,c.herkomst]})];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows,{cellDates:true}),n)});
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Maand',...set.verkopers],...MN.map((n,i)=>[n,...set.verkopers.map(v=>(off['m'+(i+1)]||{})[v]??null)])]),'Offertes');
+ try{const r=await dl.save({filename:`Verkoop autoDaan ${Y} export.xlsx`,data:new Uint8Array(XLSX.write(wb,{type:'array',bookType:'xlsx'}))});msg.textContent=r.status==='saved'?'Opgeslagen.':''}catch(e){msg.textContent=e.code==='declined'?'':'Downloaden lukte niet ('+(e.code||e)+').'}}
+
+// ---- algemeen ----
+function note(t,err){const s=$('#status');s.hidden=!t;s.textContent=t||'';s.classList.toggle('err',!!err)}
+function ask(t,yes,fn){$('#dlgt').textContent=t;$('#dlgy').textContent=yes;$('#dlg').classList.add('on');$('#dlgy').onclick=async()=>{$('#dlg').classList.remove('on');await fn()};$('#dlgn').onclick=()=>$('#dlg').classList.remove('on')}
+async function saveDoc(p,data,what){if(!db){note('Opslaan kan nu niet: geen verbinding met de gegevens.',1);return}try{await db.doc(p).set(data)}catch(e){note(`Opslaan van ${what} lukte niet (${e.code||e}).`,1)}}
+const VIEWS=['stuurkaart','invoeren','autos','offertes','beheer'];
+function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='stuurkaart';for(const x of VIEWS)$('#v-'+x).hidden=x!==v;$('#nav').querySelectorAll('a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v));render()}
+function render(){const v=location.hash.slice(1)||'stuurkaart';if(v==='autos')renderAutos();else if(v==='offertes')renderOff();else if(v==='beheer')renderBeheer();else if(v==='invoeren'){if(!F.verkoper.options.length)loadForm(null)}else renderStuur()}
+$('#msel').innerHTML=MN.map((n,i)=>`<option value="${i+1}">${n}</option>`).join('');$('#msel').value=M;
+$('#msel').onchange=e=>{M=Number(e.target.value);syncNew();render()};
+window.addEventListener('hashchange',route);
+$('#ysel').innerHTML=Object.keys(YEARS).map(y=>`<option>${y}</option>`).join('');$('#ysel').value=Y;
+$('#ysel').onchange=e=>{Y=Number(e.target.value);try{localStorage.setItem('vk_jaar',Y)}catch(x){}B=YEARS[Y].B;M=now.getFullYear()===Y?now.getMonth()+1:(Y<now.getFullYear()?12:1);$('#msel').value=M;cars=[];off={};afs={};prevCars=[];editId=null;loadForm(null);applyYear();subscribe();render()};
+function applyYear(){document.body.classList.toggle('noamb',!hasAmb());document.body.classList.toggle('noprev',!hasPrev());document.title='Verkoop autoDaan '+Y}
+function subscribe(){if(!db)return;UNS.forEach(u=>{try{typeof u==='function'&&u()}catch(e){}});UNS=[];loaded=false;const y=Y;
+ const t=setTimeout(()=>{if(!loaded&&y===Y)note('De gegevens zijn nog niet bereikbaar. Controleer de verbinding.',1)},10000);
+ const done=()=>{loaded=true;clearTimeout(t);clearTimeout(t0);note(canWrite?'':'Je kunt kijken, maar niet invullen. Vraag de eigenaar om rechten als Contributor.')};
+ const ok=fn=>(...a)=>{if(y===Y)fn(...a)};
+ UNS.push(db.collection('autos'+y).onSnapshot(ok(s=>{cars=s.docs.map(d=>{const x=d.data();return{...x,id:d.id,maand:Number(x.maand)}});if(!s.metadata.fromCache)done();render()}),ok(e=>note('De auto’s konden niet geladen worden ('+e.code+').',1))));
+ if(YEARS[y-1])UNS.push(db.collection('autos'+(y-1)).onSnapshot(ok(s=>{prevCars=s.docs.map(d=>{const x=d.data();return{...x,id:d.id,maand:Number(x.maand)}});applyYear();render()}),()=>{}));
+ UNS.push(db.doc('app/offertes'+y).onSnapshot(ok(s=>{off=s.exists?s.data():{};render()}),()=>{}));
+ UNS.push(db.doc('app/afspraken'+y).onSnapshot(ok(s=>{afs=s.exists?s.data():{};render()}),()=>{}));
+ UNS.push(db.doc('app/instellingen'+y).onSnapshot(ok(s=>{set={normG:1080,normH:320,maxStad:90,verd:{S:0,C:.67,D:.33},verkopers:['S','C','D'],...(s.exists?s.data():{})};fillSelects();if(editId==null)loadForm(null);render()}),()=>{}));
+ applyYear()}
+fillSelects();loadForm(null);applyYear();route();
+
+// ---- Microsoft 365: inloggen + SharePoint-lijsten ----
+const AUTH={tenant:'29d77fb3-aaf7-4469-9502-0d5b65f7de18',client:'772436d8-fcca-4889-8dc7-a749669fe7ab',scope:'openid profile offline_access https://graph.microsoft.com/Sites.ReadWrite.All'};
+const SITE='boschautodaan-my.sharepoint.com:/personal/daan_autodaan_nl',L_AUTOS='b73048d6-eca5-44fd-af02-259f42e19ddf',L_DOCS='72153548-7c34-4096-998d-44cefcc32d8f';
+const REDIR=location.origin+location.pathname,AURL=`https://login.microsoftonline.com/${AUTH.tenant}/oauth2/v2.0/`,G='https://graph.microsoft.com/v1.0/';
+const b64u=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const rnd=n=>b64u(crypto.getRandomValues(new Uint8Array(n)));
+let TOK=null;try{TOK=JSON.parse(localStorage.getItem('vk_tok')||'null')}catch(e){}
+async function login(){const v=rnd(48),st=rnd(16);localStorage.setItem('vk_pkce',JSON.stringify({v,st,h:location.hash}));
+ const ch=b64u(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+ const p=new URLSearchParams({client_id:AUTH.client,response_type:'code',redirect_uri:REDIR,response_mode:'query',scope:AUTH.scope,state:st,code_challenge:ch,code_challenge_method:'S256',prompt:'select_account'});
+ if(TOK?.id?.preferred_username)p.set('login_hint',TOK.id.preferred_username);location.assign(AURL+'authorize?'+p)}
+function logout(){localStorage.removeItem('vk_tok');TOK=null;location.assign(AURL+'logout?post_logout_redirect_uri='+encodeURIComponent(REDIR))}
+async function tokenReq(body){const r=await fetch(AURL+'token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({client_id:AUTH.client,scope:AUTH.scope,...body})});
+ const j=await r.json();if(!r.ok)throw Object.assign(new Error(j.error_description||j.error),{code:j.error});
+ let id=TOK?.id;if(j.id_token){try{id=JSON.parse(atob(j.id_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))}catch(e){}}
+ TOK={at:j.access_token,rt:j.refresh_token||TOK?.rt,exp:Date.now()+(j.expires_in-120)*1000,id};localStorage.setItem('vk_tok',JSON.stringify(TOK));return TOK}
+async function handleRedirect(){const q=new URLSearchParams(location.search);if(!q.has('code')&&!q.has('error'))return;
+ let s=null;try{s=JSON.parse(localStorage.getItem('vk_pkce')||'null')}catch(e){}localStorage.removeItem('vk_pkce');
+ history.replaceState(null,'',REDIR+(s?.h||''));
+ if(q.has('error'))throw new Error(q.get('error_description')||q.get('error'));
+ if(!s||s.st!==q.get('state'))throw new Error('Het inloggen is verlopen. Probeer het opnieuw.');
+ await tokenReq({grant_type:'authorization_code',code:q.get('code'),redirect_uri:REDIR,code_verifier:s.v})}
+let refreshing=null;
+async function token(){if(TOK?.at&&Date.now()<TOK.exp)return TOK.at;
+ if(TOK?.rt){try{refreshing=refreshing||tokenReq({grant_type:'refresh_token',refresh_token:TOK.rt});await refreshing;return TOK.at}catch(e){}finally{refreshing=null}}
+ throw Object.assign(new Error('Je bent uitgelogd.'),{code:'login'})}
+async function gf(path,opt={},again){const r=await fetch(path.startsWith('http')?path:G+path,{...opt,headers:{Authorization:'Bearer '+await token(),'Content-Type':'application/json',...(opt.headers||{})}});
+ if(r.status===401&&!again){if(TOK)TOK.exp=0;return gf(path,opt,1)}
+ if(!r.ok){let j={};try{j=await r.json()}catch(e){}throw Object.assign(new Error(j.error?.message||String(r.status)),{code:r.status===403?'geen rechten':(j.error?.code||r.status)})}
+ return r.status===204?null:r.json()}
+let SID=null;async function site(){if(!SID)SID=(await gf('sites/'+SITE)).id;return SID}
+async function items(list){let u=`sites/${await site()}/lists/${list}/items?$expand=fields&$top=999`,out=[];while(u){const j=await gf(u);out.push(...j.value);u=j['@odata.nextLink']}return out}
+const FM={kenteken:'Title',soort:'field_3',verkoper:'field_4',merk:'field_5',model:'field_6',inkoop:'field_7',margebtw:'field_8',verkoop:'field_9',aflever:'field_10',rijklaar:'field_11',garantie:'field_12',retour:'field_13',fin:'field_14',finprov:'field_15',verz:'field_16',verzprov:'field_17',pech:'field_18',pechprov:'field_19',verkoopdatum:'field_20',inkoopdatum:'field_21',inruil:'field_22',herkomst:'field_23'};
+const DATEF=['verkoopdatum','inkoopdatum'];
+function fromSP(f){const c={};for(const k in FM){let v=f[FM[k]];if(DATEF.includes(k))v=v?ymd(new Date(v)):'';else if(NUMF.includes(k))v=v==null||v===''?null:Number(v);else v=v??'';c[k]=v}c.maand=Number(f.field_2);c.jaar=Number(f.field_1);return c}
+function toSP(c,y){const f={field_1:y,field_2:Number(c.maand)};for(const k in FM){let v=c[k];if(DATEF.includes(k))v=v?v+'T12:00:00Z':null;else if(NUMF.includes(k))v=v==null||v===''||isNaN(v)?null:Number(v);else v=v==null?'':String(v);f[FM[k]]=v}return f}
+const ST={autos:null,docs:null,ls:new Set(),sig:''};
+async function pull(){const [a,d]=await Promise.all([items(L_AUTOS),items(L_DOCS)]);
+ const autos=a.map(x=>({id:String(x.id),...fromSP(x.fields)})),docs={};for(const x of d){try{docs[x.fields.Title]={id:String(x.id),data:JSON.parse(x.fields.Data||'{}')}}catch(e){}}
+ const sig=JSON.stringify([autos,docs]);if(sig===ST.sig)return;ST.sig=sig;ST.autos=autos;ST.docs=docs;
+ const bg=docs.begroting?.data;if(bg){for(const y in bg)if(YEARS[y])YEARS[y]=bg[y];B=YEARS[Y].B;applyYear()}ST.ls.forEach(f=>f())}
+let pt=null;const soon=()=>{clearTimeout(pt);pt=setTimeout(()=>pull().catch(dataErr),400)};
+function dataErr(e){if(e.code==='login')showLogin('Je sessie is verlopen.');else note('De gegevens konden niet worden bijgewerkt ('+(e.code||e.message)+').',1)}
+const listen=f=>{ST.ls.add(f);f();return()=>ST.ls.delete(f)};
+const LP=()=>`sites/${SID}/lists/`;
+const GDB={collection(name){const y=Number(name.slice(5));return{
+  onSnapshot:cb=>listen(()=>{if(ST.autos)cb({docs:ST.autos.filter(c=>c.jaar===y).map(c=>{const{jaar,...x}=c;return{id:c.id,data:()=>x}}),metadata:{fromCache:false}})}),
+  async add(c){await site();await gf(LP()+L_AUTOS+'/items',{method:'POST',body:JSON.stringify({fields:toSP(c,y)})});soon()},
+  doc:id=>({async set(c){await site();await gf(LP()+L_AUTOS+'/items/'+id+'/fields',{method:'PATCH',body:JSON.stringify(toSP(c,y))});soon()},
+   async delete(){await site();await gf(LP()+L_AUTOS+'/items/'+id,{method:'DELETE'});ST.autos=ST.autos.filter(c=>c.id!==id);ST.ls.forEach(f=>f());soon()}})}},
+ doc(p){const k=p.split('/')[1];return{
+  onSnapshot:cb=>listen(()=>{if(ST.docs){const d=ST.docs[k];cb({exists:!!d,data:()=>d?d.data:undefined})}}),
+  async set(data){await site();const d=ST.docs[k],body={Title:k,Data:JSON.stringify(data)};let id=d?.id;
+   if(id)await gf(LP()+L_DOCS+'/items/'+id+'/fields',{method:'PATCH',body:JSON.stringify(body)});
+   else id=String((await gf(LP()+L_DOCS+'/items',{method:'POST',body:JSON.stringify({fields:body})})).id);
+   ST.docs[k]={id,data};soon()}}}};
+const DL={async save({filename,data}){const u=URL.createObjectURL(new Blob([data],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return{status:'saved'}}};
+function showLogin(m){const s=$('#status');s.hidden=false;s.classList.remove('err');$('#uit').hidden=true;
+ s.innerHTML=`${m?esc(m)+'<br>':''}Log in met je autoDaan Microsoft-account om de verkoop te zien en in te voeren.<br><button class="btn o" id="lin" type="button" style="margin-top:10px">Inloggen met Microsoft</button>`;$('#lin').onclick=()=>login()}
+$('#uit').onclick=()=>ask('Uitloggen uit de verkoop-app?','Uitloggen',async()=>logout());
+let t0=null;
+(async()=>{try{
+ try{await handleRedirect()}catch(e){showLogin(e.message);return}
+ if(!TOK){showLogin();return}
+ try{await token()}catch(e){showLogin('Je sessie is verlopen.');return}
+ note('Gegevens laden…');db=GDB;dl=DL;$('#uit').hidden=false;$('#uit').title=TOK.id?.preferred_username||'';
+ t0=setTimeout(()=>{if(!loaded)note('De gegevens zijn nog niet bereikbaar. Controleer de verbinding.',1)},15000);
+ subscribe();await pull();
+ setInterval(()=>{if(!document.hidden)pull().catch(dataErr)},30000);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull().catch(dataErr)});
+}catch(e){if(e.code==='login')showLogin('Je sessie is verlopen.');else note('Er ging iets mis bij het laden ('+(e.code||e.message||e)+').',1)}})();
+}
+</script>
+</body>
+</html>
